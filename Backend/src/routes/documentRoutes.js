@@ -15,6 +15,7 @@ const crypto = require('crypto');
 const multer = require('multer');
 const db = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
+const { q, ownPatientId, doctorTreatsPatient, canReadPatient: canRead } = require('../middleware/patientAccess');
 
 const router = express.Router();
 
@@ -35,9 +36,6 @@ const upload = multer({
 });
 
 // ---------- helpers ----------
-const q = (sql, params = []) => new Promise((resolve, reject) =>
-  db.query(sql, params, (err, rows) => (err ? reject(err) : resolve(rows))));
-
 const noAdmins = (req, res, next) => {
   if (req.user.role === 'ADMIN') {
     return res.status(403).json({ message: 'Admins cannot access patients\' medical documents' });
@@ -47,27 +45,6 @@ const noAdmins = (req, res, next) => {
   }
   next();
 };
-
-// The patient record that belongs to the logged-in patient user
-async function ownPatientId(userId) {
-  const rows = await q('SELECT id FROM patient WHERE user_id = ?', [userId]);
-  return rows.length ? rows[0].id : null;
-}
-
-// Has this doctor (by user id) ever had an appointment with this patient?
-async function doctorTreatsPatient(doctorUserId, patientId) {
-  const rows = await q(
-    `SELECT 1 FROM appointment a JOIN doctor d ON d.id = a.doctorId
-      WHERE d.user_id = ? AND a.patientId = ? LIMIT 1`, [doctorUserId, patientId]);
-  return rows.length > 0;
-}
-
-// Can the logged-in user read this patient's documents?
-async function canRead(user, patientId) {
-  if (user.role === 'PATIENT') return (await ownPatientId(user.userId)) === patientId;
-  if (user.role === 'DOCTOR') return doctorTreatsPatient(user.userId, patientId);
-  return false;
-}
 
 async function logAccess(doc, user, action) {
   try {

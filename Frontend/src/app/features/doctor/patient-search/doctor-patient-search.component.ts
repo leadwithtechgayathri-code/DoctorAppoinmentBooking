@@ -1,5 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { PatientDocumentsComponent } from '../../../shared/patient-documents/patient-documents.component';
+import { VitalsPanelComponent } from '../../../shared/clinical/vitals-panel.component';
+import { LabResultsPanelComponent } from '../../../shared/clinical/lab-results-panel.component';
+import { PrescriptionListComponent } from '../../../shared/clinical/prescription-list.component';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -46,7 +49,7 @@ interface Patient {
 @Component({
   selector: 'app-doctor-patient-search',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, PatientDocumentsComponent],
+  imports: [CommonModule, FormsModule, RouterModule, PatientDocumentsComponent, VitalsPanelComponent, LabResultsPanelComponent, PrescriptionListComponent],
   templateUrl: './doctor-patient-search.component.html',
   styleUrls: ['./doctor-patient-search.component.css']
 })

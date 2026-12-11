@@ -14,6 +14,7 @@ const validateRoutes = require('./routes/validateRoutes');
 const publicRoutes = require('./routes/publicRoutes');
 const contentRoutes = require('./routes/contentRoutes');
 const documentRoutes = require('./routes/documentRoutes');
+const clinicalRoutes = require('./routes/clinicalRoutes');
 
 const app = express();
 
@@ -56,6 +57,7 @@ app.use('/api', validateRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/content', contentRoutes);
 app.use('/api/documents', documentRoutes);
+app.use('/api/clinical', clinicalRoutes);
 
 // Legacy route for backward compatibility
 app.get('/users', (req, res) => {

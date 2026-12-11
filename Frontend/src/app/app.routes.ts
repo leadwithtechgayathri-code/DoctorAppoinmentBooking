@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { ComingSoonComponent } from './shared/coming-soon/coming-soon.component';
+import { PatientPrescriptionsComponent, PatientHealthReadingsComponent } from './features/patient/health-records/patient-health-pages.component';
+import { VisitRecordComponent } from './features/doctor/visit-record/visit-record.component';
 import { ChangePasswordComponent } from './auth/change-password/change-password.component';
 import { HomeComponent } from './features/home/home.component';
 import { RegisterComponent } from './auth/register/register.component';
@@ -170,6 +172,11 @@ export const routes: Routes = [
         title: 'Doctor Appointments'
       },
       {
+        path: 'appointments/:appointmentId/record',
+        component: VisitRecordComponent,
+        title: 'Record Visit'
+      },
+      {
         path: 'patient-search',
         component: DoctorPatientSearchComponent,
         title: 'Patient Search'
@@ -238,15 +245,13 @@ export const routes: Routes = [
       },
       {
         path: 'prescriptions',
-        component: ComingSoonComponent,
-        data: { description: "Your prescriptions will appear here once doctors can issue them online. For now, please collect prescriptions at your visit." },
+        component: PatientPrescriptionsComponent,
         title: 'Prescriptions'
       },
       {
         path: 'lab-results',
-        component: ComingSoonComponent,
-        data: { description: "Lab results are not available online yet. Please contact the hospital for your reports." },
-        title: 'Lab Results'
+        component: PatientHealthReadingsComponent,
+        title: 'Vitals & Lab Results'
       },
       {
         path: 'billing',

@@ -240,6 +240,13 @@
             <app-patient-documents mode="doctor" [patientId]="selectedPatient.id"></app-patient-documents>
           </div>
 
+          <!-- Clinical history (read-only here; record new values from an appointment's "Record visit") -->
+          <div class="md:col-span-2 space-y-4">
+            <app-vitals-panel [patientId]="selectedPatient.id" [canAdd]="false"></app-vitals-panel>
+            <app-lab-results-panel [patientId]="selectedPatient.id" [canAdd]="false"></app-lab-results-panel>
+            <app-prescription-list [patientId]="selectedPatient.id" heading="Prescriptions"></app-prescription-list>
+          </div>
+
           <div>
             <h3 class="text-lg font-semibold mb-3 border-b pb-2">Emergency Contact</h3>
             <div class="space-y-2">

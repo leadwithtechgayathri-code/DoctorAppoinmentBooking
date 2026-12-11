@@ -104,7 +104,7 @@ This creates the `doctor_appointment` database (if missing), loads the schema fr
 node seed_sample_data.js
 ```
 
-Adds 6 doctors, 6 patients, three weeks of time slots and about 220 appointments (past, today and upcoming), so every screen has something to show. Slots are created relative to **today**, so re-run it if you come back weeks later and want fresh upcoming slots. It is safe to run again: it replaces the sample appointments and keeps any you booked through the app.
+Adds 6 doctors, 6 patients, three weeks of time slots and about 220 appointments (past, today and upcoming), plus nine months of vitals and lab results and a prescription for each completed visit. The sample patients have histories matching their conditions, with some clear trends (for example Ravi's HbA1c rising), so every screen has something to show. Slots are created relative to **today**, so re-run it if you come back weeks later and want fresh upcoming slots. It is safe to run again: it replaces the sample appointments and keeps any you booked through the app.
 
 ## 4. Run the backend
 
@@ -173,7 +173,7 @@ cd Backend
 npm test
 ```
 
-The tests cover the admin routes and controller and the login/session middleware. They use a mocked database, so PostgreSQL doesn't need to be running.
+The tests cover the admin routes and controller, the login/session middleware, medical documents and clinical records (vitals, lab results, prescriptions). They use a mocked database, so PostgreSQL doesn't need to be running.
 
 ## 8. Troubleshooting
 
@@ -249,13 +249,27 @@ DoctorAppoinmentBooking/
 
 **Admin** — dashboard with appointment statistics; manage doctors (add, edit, delete) and their schedules; view and manage patients; oversee all appointments and approve or reject reschedule requests; reports; edit homepage content (banners, specialties, contact info); view and end active login sessions (ending a session signs that user out immediately); reset a doctor's or patient's password.
 
-**Doctor** — dashboard of upcoming appointments; approve, cancel, complete or mark no-show; manage weekly time slots; search their own patients (those who have booked with them) and open the medical documents those patients uploaded (read-only); edit their profile.
+**Doctor** — dashboard of upcoming appointments; approve, cancel, complete or mark no-show; **record a visit** (vitals, lab results and a prescription with the diagnosis) from the Appointments list; manage weekly time slots; search their own patients (those who have booked with them) and open the medical documents those patients uploaded (read-only); edit their profile.
 
-**Patient** — complete a medical profile; find doctors by specialty, gender or language and book a slot; cancel or change appointment dates; view medical records (completed visits) and upload their own medical documents.
+**Patient** — complete a medical profile; find doctors by specialty, gender or language and book a slot; cancel or change appointment dates; view medical records (completed visits) and upload their own medical documents. See their prescriptions and their vitals and lab results (with high/low values flagged), and log home readings such as BP or sugar.
 
 **Visitors (not logged in)** — browse the homepage, doctors and their open slots; sign up to book.
 
-**Not built yet:** online prescriptions, lab results and billing show a "not available yet" page.
+**Not built yet:** billing shows a "not available yet" page.
+
+### Clinical records: vitals, lab results, prescriptions
+
+| | Who records it | Who can see it |
+|---|---|---|
+| **Vitals** (BP, pulse, temperature, SpO₂, breathing rate, weight, height, blood sugar) | The treating doctor, or the patient for home readings (shown as "Self-reported") | The patient and doctors who have seen them |
+| **Lab results** (19 tests: diabetes, lipids, kidney, electrolytes, liver, blood, thyroid, vitamins D and B12) | The treating doctor enters a whole report at once; patients can add values from their own reports | Same |
+| **Prescriptions** (diagnosis, medicines with dose, how often, when, how long; advice; follow-up date) | Only the doctor of that appointment | Same |
+
+- Doctors open **Appointments → Record visit** (the notes icon) to record everything for one visit; **Patient Search → View** shows a patient's history read-only.
+- Patients see **Prescriptions** and **Vitals & Lab Results** in their menu.
+- Lab tests come from a fixed list with one unit each, so values are always comparable. Values outside a general adult reference range are flagged as a guide, not a diagnosis.
+- Only the person who recorded a reading can delete it. Prescriptions are never deleted: the prescribing doctor can cancel one (with a reason), and it stays in the history.
+- Admins have no access to clinical records.
 
 ### Medical documents
 
@@ -289,6 +303,7 @@ All endpoints are under `http://localhost:3000/api`. Log in with `POST /api/logi
 | Doctor portal | `/api/doctor/...` | logged-in doctors (own schedule and own patients only) |
 | Change own password | `/api/change-password` | any logged-in user |
 | Medical documents | `/api/documents/...` | the patient (own) and their doctors (read-only); not admins |
+| Vitals, lab results, prescriptions | `/api/clinical/...` | the patient (own) and their doctors; prescriptions written only by the appointment's doctor; not admins |
 | Administration | `/api/admin/...` | admins |
 
 The full API reference is in `Documentation/API_DOCUMENTATION.docx`.

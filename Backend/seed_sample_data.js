@@ -57,6 +57,171 @@ let seed = 42;
 const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 
+// ---------------------------------------------------------------------------
+// Clinical sample data: vitals, lab results and prescriptions.
+// Each patient has a profile consistent with their recorded conditions, with
+// some deliberate trends (e.g. Ravi's HbA1c rising) for the analytics step.
+// All rows get ids starting 'seed-' so re-running replaces them.
+// ---------------------------------------------------------------------------
+const MED = {
+  amlodipine:   { medicineName: 'Amlodipine', strength: '5 mg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'OD', timing: 'AFTER_FOOD', durationDays: 30 },
+  telmisartan:  { medicineName: 'Telmisartan', strength: '40 mg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'OD', timing: 'BEFORE_FOOD', durationDays: 30 },
+  metformin:    { medicineName: 'Metformin', strength: '500 mg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'BD', timing: 'AFTER_FOOD', durationDays: 90 },
+  glimepiride:  { medicineName: 'Glimepiride', strength: '1 mg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'OD', timing: 'BEFORE_FOOD', durationDays: 90, instructions: 'Before breakfast' },
+  atorvastatin: { medicineName: 'Atorvastatin', strength: '20 mg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'HS', timing: 'ANY', durationDays: null },
+  aspirin:      { medicineName: 'Aspirin', strength: '75 mg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'OD', timing: 'AFTER_FOOD', durationDays: null },
+  metoprolol:   { medicineName: 'Metoprolol', strength: '25 mg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'BD', timing: 'AFTER_FOOD', durationDays: 30 },
+  salbutamol:   { medicineName: 'Salbutamol', strength: '100 mcg', dosageForm: 'INHALER', dose: '2 puffs', frequency: 'SOS', timing: 'ANY', durationDays: null, instructions: 'When breathless' },
+  budesonide:   { medicineName: 'Budesonide + Formoterol', strength: '200/6 mcg', dosageForm: 'INHALER', dose: '1 puff', frequency: 'BD', timing: 'ANY', durationDays: 60, instructions: 'Rinse mouth after use' },
+  vitaminD:     { medicineName: 'Cholecalciferol', strength: '60,000 IU', dosageForm: 'CAPSULE', dose: '1 capsule', frequency: 'WEEKLY', timing: 'AFTER_FOOD', durationDays: 56, instructions: 'With milk' },
+  vitaminB12:   { medicineName: 'Methylcobalamin', strength: '1500 mcg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'OD', timing: 'AFTER_FOOD', durationDays: 60 },
+  paracetamol:  { medicineName: 'Paracetamol', strength: '500 mg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'SOS', timing: 'AFTER_FOOD', durationDays: 5, instructions: 'For fever or pain, max 4 a day' },
+  paraSyrup:    { medicineName: 'Paracetamol syrup', strength: '250 mg/5 ml', dosageForm: 'SYRUP', dose: '5 ml', frequency: 'TDS', timing: 'AFTER_FOOD', durationDays: 3 },
+  eyeDrops:     { medicineName: 'Carboxymethylcellulose 0.5%', strength: null, dosageForm: 'DROPS', dose: '1 drop each eye', frequency: 'QID', timing: 'ANY', durationDays: 30 },
+  ferrous:      { medicineName: 'Ferrous ascorbate', strength: '100 mg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'OD', timing: 'AFTER_FOOD', durationDays: 60 },
+  pantoprazole: { medicineName: 'Pantoprazole', strength: '40 mg', dosageForm: 'TABLET', dose: '1 tablet', frequency: 'OD', timing: 'BEFORE_FOOD', durationDays: 14 }
+};
+
+// Profiles: usual values, change per 90 days (trend), regular doctor, and the plan they get
+const PROFILES = {
+  'pat-001': { doctor: 'doc-003', height: 175, weight: 72, sys: 118, dia: 76, pulse: 72, spo2: 98, sugar: 92,
+               trend: {}, diagnosis: 'Routine health check; no active illness', meds: ['paracetamol'], advice: 'Regular exercise, balanced diet.',
+               labs: { FASTING_GLUCOSE: 90, TOTAL_CHOLESTEROL: 180, LDL: 105, HDL: 48, TRIGLYCERIDES: 130, HEMOGLOBIN: 14.6, TSH: 2.1, VITAMIN_D: 32 } },
+  'pat-002': { doctor: 'doc-001', height: 158, weight: 66, sys: 140, dia: 90, pulse: 80, spo2: 98, sugar: 98,
+               trend: { sys: 6, dia: 3, weight: 0.8 }, diagnosis: 'Essential hypertension (uncontrolled); vitamin D deficiency',
+               meds: ['telmisartan', 'amlodipine', 'vitaminD'], advice: 'Salt under 5 g a day, home BP log twice daily, 30 min walk.',
+               labs: { TOTAL_CHOLESTEROL: 215, LDL: 132, HDL: 44, TRIGLYCERIDES: 168, CREATININE: 0.8, POTASSIUM: 4.3, SODIUM: 139, VITAMIN_D: 17 },
+               labTrend: { VITAMIN_D: 0.5, LDL: 3 } },
+  'pat-003': { doctor: 'doc-006', height: 170, weight: 84, sys: 132, dia: 84, pulse: 78, spo2: 97, sugar: 135,
+               trend: { sugar: 12, weight: 1.2 }, diagnosis: 'Type 2 diabetes mellitus (worsening control)',
+               meds: ['metformin', 'glimepiride'], advice: 'Low-sugar diet, avoid sweets and white rice excess, check feet daily.',
+               labs: { HBA1C: 6.8, FASTING_GLUCOSE: 128, PP_GLUCOSE: 182, CREATININE: 1.0, EGFR: 88, TOTAL_CHOLESTEROL: 205, LDL: 124, TRIGLYCERIDES: 190 },
+               labTrend: { HBA1C: 0.55, FASTING_GLUCOSE: 12, PP_GLUCOSE: 18, CREATININE: 0.1, EGFR: -6 } },
+  'pat-004': { doctor: 'doc-006', height: 162, weight: 55, sys: 112, dia: 72, pulse: 84, spo2: 96, sugar: 88,
+               trend: {}, diagnosis: 'Bronchial asthma (mild persistent); vitamin B12 deficiency',
+               meds: ['budesonide', 'salbutamol', 'vitaminB12'], advice: 'Avoid dust and smoke; carry the reliever inhaler.',
+               labs: { HEMOGLOBIN: 12.2, VITAMIN_B12: 175, VITAMIN_D: 26, TSH: 1.8 }, labTrend: { VITAMIN_B12: 15 } },
+  'pat-005': { doctor: 'doc-001', height: 168, weight: 78, sys: 134, dia: 84, pulse: 66, spo2: 97, sugar: 104,
+               trend: { sys: 5, dia: 3 }, diagnosis: 'Coronary artery disease; dyslipidaemia; rising blood pressure',
+               meds: ['atorvastatin', 'aspirin', 'metoprolol'], advice: 'Low-fat diet, no smoking, report chest pain at once.',
+               labs: { TOTAL_CHOLESTEROL: 232, LDL: 152, HDL: 38, TRIGLYCERIDES: 178, CREATININE: 1.1, POTASSIUM: 4.6, ALT: 34 },
+               labTrend: { LDL: -11, TOTAL_CHOLESTEROL: -12, ALT: 2 } },
+  'pat-006': { child: true, doctor: 'doc-002', height: 128, weight: 26, sys: 100, dia: 64, pulse: 92, spo2: 99, sugar: 90, temp: 38.4,
+               trend: { weight: 0.5, height: 1.2 }, diagnosis: 'Viral fever', meds: ['paraSyrup'], advice: 'Plenty of fluids, rest; return if fever lasts over 3 days.',
+               labs: { HEMOGLOBIN: 11.6 } }
+};
+
+// What other departments prescribe at a visit
+const DEPT_PLANS = {
+  'Ophthalmology': { diagnosis: 'Dry eye syndrome', meds: ['eyeDrops'], advice: 'Limit screen time; blink often.' },
+  'Gynecology': { diagnosis: 'Iron deficiency (mild)', meds: ['ferrous'], advice: 'Iron-rich diet: greens, dates, jaggery.' },
+  'General Surgery': { diagnosis: 'Post-procedure review; gastritis', meds: ['pantoprazole', 'paracetamol'], advice: 'Keep the wound dry; light meals.' },
+  'Pediatrics': { diagnosis: 'Viral fever', meds: ['paraSyrup'], advice: 'Fluids and rest.' },
+  'Cardiology': { diagnosis: 'Palpitations under evaluation', meds: ['metoprolol'], advice: 'Reduce caffeine.' },
+  'Critical Medicine': { diagnosis: 'Acute febrile illness', meds: ['paracetamol'], advice: 'Fluids, rest, review if worse.' }
+};
+
+async function seedClinical(db) {
+  const r = (n, spread) => Math.round((n + (rand() - 0.5) * 2 * spread) * 10) / 10;
+  const vitals = [];
+  const labs = [];
+  const prescriptions = [];
+  const items = [];
+
+  // vitals for one profile at a given day offset (negative = past)
+  const vitalAt = (pid, p, daysAgo) => {
+    // Trend value grows linearly from 9 months ago (0) to today (3 x per-quarter change)
+    const q = (key) => (p.trend[key] || 0) * ((270 + daysAgo) / 90);
+    const sys = Math.round(r(p.sys + q('sys'), 4));
+    const dia = Math.min(Math.round(r(p.dia + q('dia'), 3)), sys - 20);
+    return {
+      systolic_bp: sys, diastolic_bp: dia, pulse: Math.round(r(p.pulse, 5)), spo2: Math.min(100, Math.round(r(p.spo2, 1))),
+      temperature_c: p.temp && daysAgo > -10 ? p.temp : r(36.8, 0.3),
+      weight_kg: r(p.weight + q('weight'), 0.4), height_cm: Math.round((p.height + q('height')) * 10) / 10,
+      blood_sugar_mg_dl: Math.round(r(p.sugar + q('sugar'), 6)), sugar_context: 'FASTING'
+    };
+  };
+
+  // 1) Earlier check-ups (9, 6 and 3 months ago) by the regular doctor, so trends are visible
+  for (const [pid, p] of Object.entries(PROFILES)) {
+    for (const daysAgo of [-270, -180, -90]) {
+      const at = addDays(daysAgo); at.setHours(10, 30, 0, 0);
+      vitals.push({ id: `seed-vit-${pid}-${-daysAgo}`, patient_id: pid, appointment_id: null, recorded_by: p.doctor, source: 'DOCTOR',
+                    measured_at: at.toISOString(), note: 'Routine check-up', ...vitalAt(pid, p, daysAgo) });
+    }
+  }
+
+  // 2) Lab history every 3 months (9 months ago to 2 weeks ago), with trends
+  for (const [pid, p] of Object.entries(PROFILES)) {
+    [-270, -180, -90, -14].forEach((daysAgo, i) => {
+      for (const [code, base] of Object.entries(p.labs)) {
+        const step = (p.labTrend && p.labTrend[code]) || 0;
+        let value = base + step * i;
+        value = code === 'HBA1C' || code === 'CREATININE' || code === 'HEMOGLOBIN' || code === 'TSH' || code === 'POTASSIUM'
+          ? Math.round(r(value, base * 0.015) * 10) / 10 : Math.round(r(value, Math.max(1, base * 0.03)));
+        labs.push({ id: `seed-lab-${pid}-${code}-${-daysAgo}`, patient_id: pid, test_code: code, value: Math.max(0, value),
+                    test_date: ymd(addDays(daysAgo)), lab_name: pick(['City Diagnostics', 'Coimbatore Lab Services', 'StreamHawkX Hospital Lab']),
+                    recorded_by: p.doctor, source: 'DOCTOR' });
+      }
+    });
+  }
+  // A home sugar log from Ravi, and a home BP reading from Anitha (self-reported)
+  for (const [pid, extra] of [['pat-003', { blood_sugar_mg_dl: 182, sugar_context: 'FASTING' }], ['pat-002', { systolic_bp: 158, diastolic_bp: 98 }]]) {
+    const at = addDays(-3); at.setHours(7, 15, 0, 0);
+    vitals.push({ id: `seed-vit-${pid}-home`, patient_id: pid, appointment_id: null, recorded_by: pid, source: 'PATIENT',
+                  measured_at: at.toISOString(), note: 'Home reading', ...extra });
+  }
+
+  // 3) Each completed visit: vitals + a prescription from that visit's doctor
+  const visits = (await db.query(
+    `SELECT a.id, a.patientId AS pid, a.doctorId AS did, d.department AS dept,
+            a.appointmentDate::text AS d, a.appointmentTime::text AS t
+       FROM appointment a JOIN doctor d ON d.id = a.doctorId
+      WHERE a.status = 'COMPLETED' AND a.id LIKE 'apt-%' ORDER BY a.appointmentDate, a.appointmentTime`)).rows;
+  for (const v of visits) {
+    const p = PROFILES[v.pid];
+    if (!p) continue;
+    const daysAgo = Math.round((new Date(v.d) - addDays(0)) / 86400000);
+    vitals.push({ id: `seed-vit-${v.id}`, patient_id: v.pid, appointment_id: v.id, recorded_by: v.did, source: 'DOCTOR',
+                  measured_at: new Date(`${v.d}T${v.t}`).toISOString(), note: null, ...vitalAt(v.pid, p, daysAgo) });
+
+    const plan = v.did === p.doctor ? p : (DEPT_PLANS[v.dept] || DEPT_PLANS['Critical Medicine']);
+    const rxId = `seed-rx-${v.id}`;
+    prescriptions.push({ id: rxId, appointment_id: v.id, patient_id: v.pid, doctor_id: v.did, diagnosis: plan.diagnosis,
+                         advice: plan.advice, follow_up_date: null });
+    // Children get syrups; adults get the tablet form
+    const meds = plan.meds.map(m => (m === 'paraSyrup' && !p.child) ? 'paracetamol' : m);
+    meds.forEach((m, i) => items.push({ prescription_id: rxId, position: i + 1, strength: null, instructions: null, ...MED[m],
+      medicine_name: MED[m].medicineName, dosage_form: MED[m].dosageForm, duration_days: MED[m].durationDays }));
+  }
+
+  // Bulk inserts (json_to_recordset keeps each to one statement)
+  await db.query(
+    `INSERT INTO patient_vital (id, patient_id, appointment_id, recorded_by, source, measured_at, systolic_bp, diastolic_bp, pulse,
+        temperature_c, spo2, weight_kg, height_cm, blood_sugar_mg_dl, sugar_context, note)
+     SELECT id, patient_id, appointment_id, recorded_by, source, measured_at, systolic_bp, diastolic_bp, pulse,
+            temperature_c, spo2, weight_kg, height_cm, blood_sugar_mg_dl, sugar_context, note
+       FROM json_to_recordset($1::json) AS x(id text, patient_id text, appointment_id text, recorded_by text, source text,
+            measured_at timestamptz, systolic_bp int, diastolic_bp int, pulse int, temperature_c numeric, spo2 int,
+            weight_kg numeric, height_cm numeric, blood_sugar_mg_dl int, sugar_context text, note text)`, [JSON.stringify(vitals)]);
+  await db.query(
+    `INSERT INTO lab_result (id, patient_id, test_code, value, test_date, lab_name, recorded_by, source)
+     SELECT id, patient_id, test_code, value, test_date, lab_name, recorded_by, source
+       FROM json_to_recordset($1::json) AS x(id text, patient_id text, test_code text, value numeric, test_date date,
+            lab_name text, recorded_by text, source text)`, [JSON.stringify(labs)]);
+  await db.query(
+    `INSERT INTO prescription (id, appointment_id, patient_id, doctor_id, diagnosis, advice, follow_up_date)
+     SELECT id, appointment_id, patient_id, doctor_id, diagnosis, advice, follow_up_date
+       FROM json_to_recordset($1::json) AS x(id text, appointment_id text, patient_id text, doctor_id text,
+            diagnosis text, advice text, follow_up_date date)`, [JSON.stringify(prescriptions)]);
+  await db.query(
+    `INSERT INTO prescription_item (prescription_id, position, medicine_name, strength, dosage_form, dose, frequency, timing, duration_days, instructions)
+     SELECT prescription_id, position, medicine_name, strength, dosage_form, dose, frequency, timing, duration_days, instructions
+       FROM json_to_recordset($1::json) AS x(prescription_id text, position int, medicine_name text, strength text,
+            dosage_form text, dose text, frequency text, timing text, duration_days int, instructions text)`, [JSON.stringify(items)]);
+  console.log(`✅ ${vitals.length} vital readings, ${labs.length} lab results, ${prescriptions.length} prescriptions (${items.length} medicines)`);
+}
+
 async function main() {
   const db = new Client({
     host: process.env.DB_HOST || '127.0.0.1',
@@ -153,6 +318,12 @@ async function main() {
     };
     // Start clean: remove appointments made by earlier seed runs (ids 'apt-...').
     // Appointments booked through the app (ids 'APT######') are kept.
+    // Clinical records made by earlier seed runs (ids 'seed-...'), and any
+    // prescription attached to a sample appointment, must go first: prescriptions
+    // reference appointments.
+    await db.query(`DELETE FROM prescription WHERE id LIKE 'seed-%' OR appointment_id LIKE 'apt-%'`);
+    await db.query(`DELETE FROM lab_result WHERE id LIKE 'seed-%'`);
+    await db.query(`DELETE FROM patient_vital WHERE id LIKE 'seed-%'`);
     await db.query(`DELETE FROM appointment WHERE id LIKE 'apt-%'`);
 
     // A patient can be in only one place at a time: track busy date+time,
@@ -214,6 +385,8 @@ async function main() {
       UPDATE doctor d SET availableSlots = (
         SELECT COUNT(*) FROM doctor_slot s
         WHERE s.doctor_id = d.id AND s.date >= CURRENT_DATE AND s.isAvailable)`);
+
+    await seedClinical(db);
 
     await db.query('COMMIT');
   } catch (err) {

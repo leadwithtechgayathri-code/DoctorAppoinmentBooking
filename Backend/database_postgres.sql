@@ -200,6 +200,129 @@ CREATE TABLE IF NOT EXISTS medical_document_access_log (
 CREATE INDEX IF NOT EXISTS idx_medical_document_access_patient ON medical_document_access_log(patient_id, accessed_at DESC);
 
 -- =====================================================
+-- CLINICAL DATA: VITALS, LAB RESULTS, PRESCRIPTIONS
+-- Recorded by the treating doctor (or self-reported by the patient for vitals
+-- and lab results). Readable by the patient and doctors who treat them.
+-- Never by admins.
+-- =====================================================
+
+-- Vital signs. Each row is one measurement session; any subset of values.
+CREATE TABLE IF NOT EXISTS patient_vital (
+  id VARCHAR(50) PRIMARY KEY,
+  patient_id VARCHAR(50) NOT NULL REFERENCES patient(id) ON DELETE CASCADE,
+  appointment_id VARCHAR(50) REFERENCES appointment(id) ON DELETE SET NULL,
+  recorded_by VARCHAR(50) NOT NULL REFERENCES users(id),
+  source VARCHAR(10) NOT NULL CHECK (source IN ('DOCTOR', 'PATIENT')),
+  measured_at TIMESTAMP NOT NULL,
+  systolic_bp INT CHECK (systolic_bp BETWEEN 50 AND 260),
+  diastolic_bp INT CHECK (diastolic_bp BETWEEN 30 AND 160),
+  pulse INT CHECK (pulse BETWEEN 20 AND 250),
+  temperature_c NUMERIC(4,1) CHECK (temperature_c BETWEEN 30 AND 45),
+  spo2 INT CHECK (spo2 BETWEEN 50 AND 100),
+  respiratory_rate INT CHECK (respiratory_rate BETWEEN 5 AND 80),
+  weight_kg NUMERIC(5,1) CHECK (weight_kg BETWEEN 0.5 AND 400),
+  height_cm NUMERIC(5,1) CHECK (height_cm BETWEEN 30 AND 250),
+  blood_sugar_mg_dl INT CHECK (blood_sugar_mg_dl BETWEEN 20 AND 800),
+  sugar_context VARCHAR(10) CHECK (sugar_context IN ('FASTING', 'RANDOM', 'POST_MEAL')),
+  note VARCHAR(500),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CHECK ((systolic_bp IS NULL) = (diastolic_bp IS NULL)),          -- BP comes as a pair
+  CHECK (systolic_bp IS NULL OR systolic_bp > diastolic_bp),
+  CHECK (blood_sugar_mg_dl IS NULL OR sugar_context IS NOT NULL),
+  CHECK (COALESCE(systolic_bp, pulse, spo2, respiratory_rate, blood_sugar_mg_dl) IS NOT NULL
+         OR COALESCE(temperature_c, weight_kg, height_cm) IS NOT NULL)  -- at least one value
+);
+CREATE INDEX IF NOT EXISTS idx_patient_vital_patient ON patient_vital(patient_id, measured_at DESC);
+
+-- Fixed catalog of lab tests: one unit per test, general adult reference range
+-- (labs differ slightly; used for flagging trends, not for diagnosis).
+CREATE TABLE IF NOT EXISTS lab_test (
+  code VARCHAR(30) PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  category VARCHAR(30) NOT NULL,
+  unit VARCHAR(20) NOT NULL,
+  ref_low NUMERIC(10,2),
+  ref_high NUMERIC(10,2),
+  display_order INT NOT NULL
+);
+
+INSERT INTO lab_test (code, name, category, unit, ref_low, ref_high, display_order) VALUES
+  ('HBA1C',            'HbA1c',                          'Diabetes',  '%',            4.0,   5.6,  10),
+  ('FASTING_GLUCOSE',  'Fasting blood glucose',          'Diabetes',  'mg/dL',        70,    99,   11),
+  ('PP_GLUCOSE',       'Post-meal (2 h) blood glucose',  'Diabetes',  'mg/dL',        70,    139,  12),
+  ('TOTAL_CHOLESTEROL','Total cholesterol',              'Lipids',    'mg/dL',        NULL,  199,  20),
+  ('LDL',              'LDL cholesterol',                'Lipids',    'mg/dL',        NULL,  99,   21),
+  ('HDL',              'HDL cholesterol',                'Lipids',    'mg/dL',        40,    NULL, 22),
+  ('TRIGLYCERIDES',    'Triglycerides',                  'Lipids',    'mg/dL',        NULL,  149,  23),
+  ('CREATININE',       'Serum creatinine',               'Kidney',    'mg/dL',        0.6,   1.3,  30),
+  ('EGFR',             'eGFR',                           'Kidney',    'mL/min/1.73m²',60,    NULL, 31),
+  ('BUN',              'Blood urea nitrogen',            'Kidney',    'mg/dL',        7,     20,   32),
+  ('URIC_ACID',        'Uric acid',                      'Kidney',    'mg/dL',        3.5,   7.2,  33),
+  ('SODIUM',           'Sodium',                         'Electrolytes','mmol/L',     135,   145,  40),
+  ('POTASSIUM',        'Potassium',                      'Electrolytes','mmol/L',     3.5,   5.0,  41),
+  ('ALT',              'ALT (SGPT)',                     'Liver',     'U/L',          7,     56,   50),
+  ('AST',              'AST (SGOT)',                     'Liver',     'U/L',          10,    40,   51),
+  ('HEMOGLOBIN',       'Hemoglobin',                     'Blood',     'g/dL',         12.0,  17.5, 60),
+  ('TSH',              'TSH',                            'Thyroid',   'mIU/L',        0.4,   4.0,  70),
+  ('VITAMIN_D',        'Vitamin D (25-OH)',              'Vitamins',  'ng/mL',        30,    100,  80),
+  ('VITAMIN_B12',      'Vitamin B12',                    'Vitamins',  'pg/mL',        200,   900,  81)
+ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, category = EXCLUDED.category, unit = EXCLUDED.unit,
+  ref_low = EXCLUDED.ref_low, ref_high = EXCLUDED.ref_high, display_order = EXCLUDED.display_order;
+
+-- One lab value per row, so each test can be charted over time.
+CREATE TABLE IF NOT EXISTS lab_result (
+  id VARCHAR(50) PRIMARY KEY,
+  patient_id VARCHAR(50) NOT NULL REFERENCES patient(id) ON DELETE CASCADE,
+  test_code VARCHAR(30) NOT NULL REFERENCES lab_test(code),
+  value NUMERIC(10,2) NOT NULL CHECK (value >= 0),
+  test_date DATE NOT NULL,
+  lab_name VARCHAR(200),
+  appointment_id VARCHAR(50) REFERENCES appointment(id) ON DELETE SET NULL,
+  document_id VARCHAR(50) REFERENCES medical_document(id) ON DELETE SET NULL,  -- the uploaded report, if any
+  recorded_by VARCHAR(50) NOT NULL REFERENCES users(id),
+  source VARCHAR(10) NOT NULL CHECK (source IN ('DOCTOR', 'PATIENT')),
+  note VARCHAR(500),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_lab_result_patient ON lab_result(patient_id, test_code, test_date DESC);
+
+-- A doctor's prescription for one appointment (with the diagnosis for that visit).
+-- Prescriptions are never deleted, only cancelled, so the history stays complete.
+CREATE TABLE IF NOT EXISTS prescription (
+  id VARCHAR(50) PRIMARY KEY,
+  appointment_id VARCHAR(50) NOT NULL REFERENCES appointment(id),
+  patient_id VARCHAR(50) NOT NULL REFERENCES patient(id) ON DELETE CASCADE,
+  doctor_id VARCHAR(50) NOT NULL REFERENCES doctor(id),
+  diagnosis VARCHAR(500) NOT NULL,
+  advice TEXT,
+  follow_up_date DATE,
+  status VARCHAR(10) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'CANCELLED')),
+  cancelled_reason VARCHAR(300),
+  cancelled_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+-- At most one active prescription per appointment (to change it: cancel, then prescribe again)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_prescription_active_per_appointment
+  ON prescription(appointment_id) WHERE status = 'ACTIVE';
+CREATE INDEX IF NOT EXISTS idx_prescription_patient ON prescription(patient_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS prescription_item (
+  id SERIAL PRIMARY KEY,
+  prescription_id VARCHAR(50) NOT NULL REFERENCES prescription(id) ON DELETE CASCADE,
+  position INT NOT NULL,
+  medicine_name VARCHAR(120) NOT NULL,
+  strength VARCHAR(50),                           -- e.g. 500 mg
+  dosage_form VARCHAR(15) NOT NULL CHECK (dosage_form IN
+    ('TABLET','CAPSULE','SYRUP','INJECTION','DROPS','CREAM','INHALER','OTHER')),
+  dose VARCHAR(50) NOT NULL,                      -- e.g. 1 tablet, 5 ml
+  frequency VARCHAR(10) NOT NULL CHECK (frequency IN ('OD','BD','TDS','QID','HS','SOS','WEEKLY','STAT')),
+  timing VARCHAR(12) NOT NULL DEFAULT 'ANY' CHECK (timing IN ('BEFORE_FOOD','AFTER_FOOD','WITH_FOOD','ANY')),
+  duration_days INT CHECK (duration_days BETWEEN 1 AND 365),   -- NULL = ongoing
+  instructions VARCHAR(300)
+);
+CREATE INDEX IF NOT EXISTS idx_prescription_item_rx ON prescription_item(prescription_id, position);
+
+-- =====================================================
 -- CONTENT MANAGEMENT TABLES
 -- =====================================================
 
