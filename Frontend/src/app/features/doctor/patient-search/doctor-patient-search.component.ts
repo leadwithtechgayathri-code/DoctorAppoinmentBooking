@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { PatientDocumentsComponent } from '../../../shared/patient-documents/patient-documents.component';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -45,7 +46,7 @@ interface Patient {
 @Component({
   selector: 'app-doctor-patient-search',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, PatientDocumentsComponent],
   templateUrl: './doctor-patient-search.component.html',
   styleUrls: ['./doctor-patient-search.component.css']
 })

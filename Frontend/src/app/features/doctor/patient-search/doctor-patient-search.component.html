@@ -235,6 +235,11 @@
             </div>
           </div>
 
+          <!-- Documents the patient uploaded (read-only for doctors) -->
+          <div class="md:col-span-2">
+            <app-patient-documents mode="doctor" [patientId]="selectedPatient.id"></app-patient-documents>
+          </div>
+
           <div>
             <h3 class="text-lg font-semibold mb-3 border-b pb-2">Emergency Contact</h3>
             <div class="space-y-2">

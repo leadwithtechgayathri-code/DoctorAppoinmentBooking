@@ -46,6 +46,12 @@
           </div>
         </div>
       </div>
+
+    <!-- Documents the patient uploads (lab reports, scans, prescriptions...) -->
+    <div class="mt-6 mb-6">
+      <app-patient-documents mode="patient"></app-patient-documents>
+    </div>
+
     <!-- Loading State -->
     <div *ngIf="isLoading && completedAppointments.length === 0" class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
       <div class="text-center">

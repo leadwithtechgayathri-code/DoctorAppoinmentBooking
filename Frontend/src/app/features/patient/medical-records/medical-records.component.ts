@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { PatientDocumentsComponent } from '../../../shared/patient-documents/patient-documents.component';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppointmentService } from '../../../core/services/appointment.service';
@@ -8,7 +9,7 @@ import { Appointment, AppointmentStatus } from '../../../core/models/appointment
 @Component({
   selector: 'app-medical-records',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PatientDocumentsComponent],
   templateUrl: './medical-records.component.html',
   styleUrls: ['./medical-records.component.css']
 })

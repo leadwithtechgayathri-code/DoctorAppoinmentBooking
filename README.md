@@ -249,13 +249,32 @@ DoctorAppoinmentBooking/
 
 **Admin** — dashboard with appointment statistics; manage doctors (add, edit, delete) and their schedules; view and manage patients; oversee all appointments and approve or reject reschedule requests; reports; edit homepage content (banners, specialties, contact info); view and end active login sessions (ending a session signs that user out immediately); reset a doctor's or patient's password.
 
-**Doctor** — dashboard of upcoming appointments; approve, cancel, complete or mark no-show; manage weekly time slots; search their own patients (those who have booked with them); edit their profile.
+**Doctor** — dashboard of upcoming appointments; approve, cancel, complete or mark no-show; manage weekly time slots; search their own patients (those who have booked with them) and open the medical documents those patients uploaded (read-only); edit their profile.
 
-**Patient** — complete a medical profile; find doctors by specialty, gender or language and book a slot; cancel or change appointment dates; view medical records (completed visits).
+**Patient** — complete a medical profile; find doctors by specialty, gender or language and book a slot; cancel or change appointment dates; view medical records (completed visits) and upload their own medical documents.
 
 **Visitors (not logged in)** — browse the homepage, doctors and their open slots; sign up to book.
 
 **Not built yet:** online prescriptions, lab results and billing show a "not available yet" page.
+
+### Medical documents
+
+Patients can upload their own records on **Medical Records → My documents**:
+
+| | |
+|---|---|
+| **Types** | Lab report, scan / imaging report, prescription, discharge summary, vaccination record, other |
+| **Details** | Title, date of the test or visit, source (hospital, lab or doctor), optional note |
+| **Files** | PDF, JPG or PNG, up to 10 MB. The file's real content is checked, so a renamed program is rejected |
+| **Consent** | The patient ticks a consent box before each upload |
+
+Who can see them:
+
+- **The patient:** view, download and delete their own documents, and see **who opened them** (every view and download is logged; the log is kept even after a document is deleted).
+- **Doctors:** view and download documents of patients who have booked with them (from **Patient Search → View**). They can't upload or delete.
+- **Admins:** no access.
+
+Files are stored in the database (`medical_document` table) and are only served to a logged-in, allowed user, never through a public link.
 
 ### API overview
 
@@ -269,6 +288,7 @@ All endpoints are under `http://localhost:3000/api`. Log in with `POST /api/logi
 | Patient portal | `/api/patient/...` | logged-in patients (own data only) |
 | Doctor portal | `/api/doctor/...` | logged-in doctors (own schedule and own patients only) |
 | Change own password | `/api/change-password` | any logged-in user |
+| Medical documents | `/api/documents/...` | the patient (own) and their doctors (read-only); not admins |
 | Administration | `/api/admin/...` | admins |
 
 The full API reference is in `Documentation/API_DOCUMENTATION.docx`.

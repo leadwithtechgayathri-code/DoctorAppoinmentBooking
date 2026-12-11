@@ -160,6 +160,46 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 
 -- =====================================================
+-- PATIENT MEDICAL DOCUMENTS
+-- Uploaded by patients (lab reports, scans, prescriptions...). Visible only to
+-- the patient and to doctors the patient has booked with — never to admins.
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS medical_document (
+  id VARCHAR(50) PRIMARY KEY,
+  patient_id VARCHAR(50) NOT NULL REFERENCES patient(id) ON DELETE CASCADE,
+  uploaded_by VARCHAR(50) NOT NULL REFERENCES users(id),
+  title VARCHAR(200) NOT NULL,
+  doc_type VARCHAR(30) NOT NULL CHECK (doc_type IN
+    ('LAB_REPORT','SCAN_REPORT','PRESCRIPTION','DISCHARGE_SUMMARY','VACCINATION','OTHER')),
+  record_date DATE,                 -- date of the test/visit, not the upload
+  source VARCHAR(200),              -- hospital, lab or doctor that produced it
+  note TEXT,
+  appointment_id VARCHAR(50) REFERENCES appointment(id) ON DELETE SET NULL,
+  file_name VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(100) NOT NULL CHECK (mime_type IN ('application/pdf','image/jpeg','image/png')),
+  size_bytes INT NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 10485760),
+  file_data BYTEA NOT NULL,
+  consent_given_at TIMESTAMP NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_medical_document_patient ON medical_document(patient_id, record_date DESC);
+
+-- Who opened which document, and when (shown to the patient). Entries are kept
+-- after a document is deleted, so the patient and title are copied in.
+CREATE TABLE IF NOT EXISTS medical_document_access_log (
+  id SERIAL PRIMARY KEY,
+  document_id VARCHAR(50) REFERENCES medical_document(id) ON DELETE SET NULL,
+  patient_id VARCHAR(50) NOT NULL REFERENCES patient(id) ON DELETE CASCADE,
+  document_title VARCHAR(200) NOT NULL,
+  viewer_id VARCHAR(50) NOT NULL REFERENCES users(id),
+  viewer_role VARCHAR(20) NOT NULL,
+  action VARCHAR(20) NOT NULL CHECK (action IN ('VIEW','DOWNLOAD','UPLOAD','DELETE')),
+  accessed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_medical_document_access_patient ON medical_document_access_log(patient_id, accessed_at DESC);
+
+-- =====================================================
 -- CONTENT MANAGEMENT TABLES
 -- =====================================================
 
