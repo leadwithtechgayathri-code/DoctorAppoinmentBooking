@@ -37,13 +37,16 @@ const login = async (req, res) => {
         return res.status(401).json({ message: 'Invalid email or password' });
       }
 
-      // Generate JWT token
+      // Generate JWT token. A user logging in with a temporary password (set by an
+      // admin reset) gets a token that only allows changing the password.
+      const mustChangePassword = !!user.mustChangePassword;
       const token = jwt.sign(
-        { 
-          userId: user.id, 
-          email: user.email, 
+        {
+          userId: user.id,
+          email: user.email,
           role: user.role,
-          name: user.name 
+          name: user.name,
+          mustChangePassword
         },
         process.env.JWT_SECRET || 'your-secret-key',
         { expiresIn: '24h' }
@@ -55,8 +58,9 @@ const login = async (req, res) => {
       try {
         await createSession(user.id, token);
       } catch (sessionError) {
+        // Every request checks for a live session, so a token without one is useless
         console.error('❌ Session creation failed:', sessionError);
-        // Continue with login even if session creation fails
+        return res.status(500).json({ message: 'Could not start a session. Please try again.' });
       }
 
       res.json({
@@ -66,7 +70,8 @@ const login = async (req, res) => {
           id: user.id,
           email: user.email,
           name: user.name,
-          role: user.role
+          role: user.role,
+          mustChangePassword
         }
       });
     });
@@ -146,12 +151,8 @@ const register = async (req, res) => {
               { expiresIn: '24h' }
             );
 
-            // Create session
-            createSession(userId, token).catch(err => {
-              console.error('❌ Session creation failed:', err);
-            });
-
-            res.status(201).json({
+            // Create the session before handing out the token (every request checks it)
+            const respond = () => res.status(201).json({
               message: 'User registered successfully',
               token,
               user: {
@@ -160,6 +161,11 @@ const register = async (req, res) => {
                 name,
                 role
               }
+            });
+            createSession(userId, token).then(respond).catch(err => {
+              console.error('❌ Session creation failed:', err);
+              // The account exists; the user can still log in normally
+              res.status(201).json({ message: 'User registered successfully. Please log in.', user: { id: userId, email, name, role } });
             });
           }
 
@@ -250,8 +256,65 @@ const logout = async (req, res) => {
   }
 };
 
+// Change own password (any logged-in user). Also used to replace a temporary
+// password after an admin reset; returns a fresh token without the restriction.
+const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: 'Current password and new password are required' });
+    }
+    if (String(newPassword).length < 8) {
+      return res.status(400).json({ message: 'New password must be at least 8 characters' });
+    }
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ message: 'New password must be different from the current one' });
+    }
+
+    db.query('SELECT * FROM users WHERE id = ?', [req.user.userId], async (err, results) => {
+      if (err) return res.status(500).json({ message: 'Database error' });
+      if (results.length === 0) return res.status(404).json({ message: 'User not found' });
+
+      const user = results[0];
+      const valid = await bcrypt.compare(currentPassword, user.password_hash);
+      if (!valid) {
+        return res.status(401).json({ message: 'Current password is incorrect' });
+      }
+
+      const hash = await bcrypt.hash(newPassword, 10);
+      db.query('UPDATE users SET password_hash = ?, mustChangePassword = FALSE WHERE id = ?', [hash, user.id], async (err2) => {
+        if (err2) return res.status(500).json({ message: 'Error updating password' });
+
+        // Issue a normal token and replace the restricted session
+        const token = jwt.sign(
+          { userId: user.id, email: user.email, role: user.role, name: user.name, mustChangePassword: false },
+          process.env.JWT_SECRET || 'your-secret-key',
+          { expiresIn: '24h' }
+        );
+        const oldToken = (req.headers['authorization'] || '').split(' ')[1];
+        try {
+          if (oldToken) await deleteSession(oldToken);
+          await createSession(user.id, token);
+        } catch (sessionError) {
+          console.error('❌ Session update after password change failed:', sessionError);
+        }
+
+        res.json({
+          message: 'Password changed successfully',
+          token,
+          user: { id: user.id, email: user.email, name: user.name, role: user.role, mustChangePassword: false }
+        });
+      });
+    });
+  } catch (error) {
+    console.error('❌ Change password error:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
 module.exports = {
   login,
   register,
-  logout
+  logout,
+  changePassword
 }; 

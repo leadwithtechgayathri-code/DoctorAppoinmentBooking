@@ -277,6 +277,10 @@ export class PatientManagementComponent implements OnInit {
     this.selectedPatient = null;
   }
 
+  resetPassword(patient: any): void {
+    this.adminService.confirmAndResetPassword(patient.id, patient.name || patient.full_name || patient.email || patient.id);
+  }
+
   messagePatient(patientId: string): void {
     const patient = this.patientData.find(p => p.id === patientId);
     if (patient) {

@@ -14,8 +14,33 @@ const authenticateToken = (req, res, next) => {
     if (err) {
       return res.status(403).json({ message: 'Invalid or expired token' });
     }
-    req.user = user;
-    next();
+    // 1. The token must still have a live session. Logging out, an admin ending the
+    //    session, or a password reset deletes it, so the token stops working at once.
+    db.query(
+      'SELECT 1 FROM user_session WHERE jwt_token = ? AND expires_at > NOW() LIMIT 1',
+      [token],
+      (dbErr, rows) => {
+        if (dbErr) {
+          console.error('❌ Session check failed:', dbErr.message);
+          return res.status(500).json({ message: 'Could not verify session' });
+        }
+        if (!rows || rows.length === 0) {
+          return res.status(401).json({ message: 'Session has ended. Please log in again.', code: 'SESSION_ENDED' });
+        }
+
+        // 2. After an admin password reset the user must choose a new password before
+        //    doing anything else. Only changing the password and logging out are allowed.
+        if (user.mustChangePassword) {
+          const path = (req.originalUrl || '').split('?')[0];
+          if (path !== '/api/change-password' && path !== '/api/logout') {
+            return res.status(403).json({ message: 'You must change your password first', code: 'PASSWORD_CHANGE_REQUIRED' });
+          }
+        }
+
+        req.user = user;
+        next();
+      }
+    );
   });
 };
 

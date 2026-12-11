@@ -539,6 +539,10 @@ export class DoctorManagementComponent implements OnInit {
     this.doctorToDelete = null;
   }
 
+  resetPassword(doctor: Doctor): void {
+    this.adminService.confirmAndResetPassword(doctor.user_id || doctor.id, doctor.name || doctor.full_name || doctor.email);
+  }
+
   viewDoctor(doctor: Doctor): void {
     this.viewingDoctor = doctor;
     this.showViewModal = true;

@@ -239,6 +239,32 @@ export class AdminService {
     );
   }
 
+  /**
+   * Reset a doctor's or patient's password. Returns a one-time temporary
+   * password for the admin to pass on; the user must change it at next login.
+   */
+  resetUserPassword(userId: string): Observable<{ temporaryPassword: string; user: { name: string; email: string } }> {
+    return this.http.post<{ temporaryPassword: string; user: { name: string; email: string } }>(
+      `${this.apiUrl}/users/${encodeURIComponent(userId)}/reset-password`, {}, { headers: this.getAuthHeaders() }
+    ).pipe(
+      catchError(error => throwError(() => new Error(error.error?.message || 'Failed to reset password')))
+    );
+  }
+
+  /** Shared UI flow for the admin screens: confirm, reset, show the temporary password once. */
+  confirmAndResetPassword(userId: string, displayName: string): void {
+    if (!confirm(`Reset the password for ${displayName}?\n\nThey will be signed out and must set a new password at their next login.`)) {
+      return;
+    }
+    this.resetUserPassword(userId).subscribe({
+      next: (res) => alert(
+        `Temporary password for ${res.user.name} (${res.user.email}):\n\n${res.temporaryPassword}\n\n` +
+        `Give it to them securely. It is shown only once; they must change it when they log in.`
+      ),
+      error: (err: Error) => alert(`Could not reset the password: ${err.message}`)
+    });
+  }
+
   // Delete patient - Updated to use new organized endpoint
   deletePatient(patientId: string): Observable<any> {
     return this.isAuthorized().pipe(

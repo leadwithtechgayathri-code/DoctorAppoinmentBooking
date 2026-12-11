@@ -269,6 +269,27 @@ export class AuthService implements OnDestroy {
     });
   }
 
+  /**
+   * Change the logged-in user's password. Also replaces a temporary password
+   * set by an admin; the backend returns a fresh, unrestricted token.
+   */
+  changePassword(currentPassword: string, newPassword: string): Observable<User> {
+    return this.http.post<{ user: User; token: string; message: string }>(
+      `${this.API_URL}/change-password`,
+      { currentPassword, newPassword },
+      { headers: { Authorization: `Bearer ${this.getAuthToken() || ''}` } }
+    ).pipe(
+      tap(response => {
+        localStorage.setItem(this.AUTH_TOKEN_KEY, response.token);
+        localStorage.setItem(this.CURRENT_USER_KEY, JSON.stringify(response.user));
+        localStorage.setItem(this.TOKEN_EXPIRY_KEY, (Date.now() + 24 * 60 * 60 * 1000).toString());
+        this.currentUserSubject.next(response.user);
+      }),
+      map(response => response.user),
+      catchError(error => throwError(() => new Error(error.error?.message || 'Could not change password')))
+    );
+  }
+
   // Updated login method to use new organized endpoint
   login(credentials: { email: string; password: string }): Observable<User> {
     console.log('🔐 Attempting login with credentials:', { email: credentials.email });

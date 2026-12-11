@@ -71,12 +71,15 @@ export class LoginComponent implements OnInit {
       )
       .subscribe({
         next: (user) => {
-          console.log('Lo          npm install mysql2gin successful:', user);
+          console.log('Login successful:', user);
           this.showToastMessage('Login successful!', false);
 
           this.ngZone.run(() => {
             setTimeout(() => {
-              if (this.returnUrl) {
+              // A temporary password (from an admin reset) must be replaced first
+              if (user.mustChangePassword) {
+                this.router.navigate(['/change-password']);
+              } else if (this.returnUrl) {
                 this.router.navigateByUrl(this.returnUrl).catch(() => {
                   this.authService.redirectBasedOnRole(user.role);
                 });
