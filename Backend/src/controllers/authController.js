@@ -79,10 +79,16 @@ const login = async (req, res) => {
 // Register endpoint
 const register = async (req, res) => {
   try {
-    const { email, password, name, role } = req.body;
-    
-    if (!email || !password || !name || !role) {
-      return res.status(400).json({ message: 'Email, password, name, and role are required' });
+    const { email, password, name } = req.body;
+    // Public sign-up creates patients only. Doctors are added by an admin
+    // (POST /api/admin/doctors); admins are never created through sign-up.
+    const role = String(req.body.role || 'PATIENT').toUpperCase();
+    if (role !== 'PATIENT') {
+      return res.status(403).json({ message: 'Only patient accounts can be created through sign-up' });
+    }
+
+    if (!email || !password || !name) {
+      return res.status(400).json({ message: 'Email, password and name are required' });
     }
 
     console.log('📝 Registration attempt for:', { email, name, role });
