@@ -1,0 +1,722 @@
+<div class="min-h-screen bg-gray-50 p-6 font-body">
+  <div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900">
+            My Appointments
+          </h1>
+          <p class="text-gray-600 mt-1">
+            Manage your patient appointments
+          </p>
+        </div>
+        <button
+          (click)="exportAppointments()"
+          class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          <i class="fas fa-download mr-2"></i>
+          Export CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+      <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div class="flex items-center">
+          <div class="p-2 bg-blue-100 rounded-lg">
+            <i class="fas fa-calendar-alt text-blue-600"></i>
+          </div>
+          <div class="ml-3">
+            <p class="text-sm text-gray-600">Total</p>
+            <p class="text-xl font-semibold text-gray-900">
+              {{ stats.total }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div class="flex items-center">
+          <div class="p-2 bg-yellow-100 rounded-lg">
+            <i class="fas fa-clock text-yellow-600"></i>
+          </div>
+          <div class="ml-3">
+            <p class="text-sm text-gray-600">Pending</p>
+            <p class="text-xl font-semibold text-gray-900">
+              {{ stats.pending }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div class="flex items-center">
+          <div class="p-2 bg-green-100 rounded-lg">
+            <i class="fas fa-check-circle text-green-600"></i>
+          </div>
+          <div class="ml-3">
+            <p class="text-sm text-gray-600">Confirmed</p>
+            <p class="text-xl font-semibold text-gray-900">
+              {{ stats.confirmed }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div class="flex items-center">
+          <div class="p-2 bg-red-100 rounded-lg">
+            <i class="fas fa-times-circle text-red-600"></i>
+          </div>
+          <div class="ml-3">
+            <p class="text-sm text-gray-600">Cancelled</p>
+            <p class="text-xl font-semibold text-gray-900">
+              {{ stats.cancelled }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div class="flex items-center">
+          <div class="p-2 bg-blue-100 rounded-lg">
+            <i class="fas fa-calendar-check text-blue-600"></i>
+          </div>
+          <div class="ml-3">
+            <p class="text-sm text-gray-600">Completed</p>
+            <p class="text-xl font-semibold text-gray-900">
+              {{ stats.completed }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div class="flex items-center">
+          <div class="p-2 bg-gray-100 rounded-lg">
+            <i class="fas fa-exclamation-triangle text-gray-600"></i>
+          </div>
+          <div class="ml-3">
+            <p class="text-sm text-gray-600">No Show</p>
+            <p class="text-xl font-semibold text-gray-900">
+              {{ stats.noShow }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+          <input
+            type="text"
+            [(ngModel)]="searchTerm"
+            (input)="onFilterChange()"
+            placeholder="Patient name, email, or purpose"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+          <select
+            [(ngModel)]="statusFilter"
+            (change)="onFilterChange()"
+            title="Filter by appointment status"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="all">All Status</option>
+            <option value="PENDING">Pending</option>
+            <option value="CONFIRMED">Confirmed</option>
+            <option value="CANCELLED">Cancelled</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="NO_SHOW">No Show</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+          <input
+            type="date"
+            [(ngModel)]="dateFilter"
+            (change)="onFilterChange()"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div class="flex items-end">
+          <button
+            (click)="loadAppointments()"
+            class="w-full px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+          >
+            <i class="fas fa-sync-alt mr-2"></i>
+            Refresh
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div
+      *ngIf="isLoading"
+      class="bg-white rounded-lg shadow-sm border border-gray-200 p-8"
+    >
+      <div class="text-center">
+        <div
+          class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"
+        ></div>
+        <p class="mt-4 text-gray-600">Loading appointments...</p>
+      </div>
+    </div>
+
+    <!-- Appointments Table -->
+    <div
+      *ngIf="!isLoading"
+      class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden"
+    >
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Patient
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Date & Time
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Purpose
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <!-- Empty State -->
+            <tr *ngIf="paginatedAppointments.length === 0">
+              <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                <div class="text-gray-400 mb-2">
+                  <i class="fas fa-calendar-alt text-4xl"></i>
+                </div>
+                <p class="text-lg">No appointments found</p>
+                <p class="text-sm">
+                  Try adjusting your filters or check back later
+                </p>
+              </td>
+            </tr>
+
+            <!-- Appointment Rows -->
+            <tr
+              *ngFor="let appointment of paginatedAppointments"
+              class="hover:bg-gray-50 transition-colors"
+            >
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center">
+                  <div class="w-10 h-10 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
+                    <i class="fas fa-user text-gray-600"></i>
+                  </div>
+                  <div class="ml-4">
+                    <button
+                      (click)="viewPatientProfile(appointment.patientId, appointment.patientName)"
+                      class="text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline cursor-pointer transition-colors text-left"
+                    >
+                      {{ appointment.patientName }}
+                    </button>
+                    <div class="text-sm text-gray-500">
+                      {{ appointment.patientEmail }}
+                    </div>
+                    <div class="text-xs text-gray-400">
+                      {{ appointment.patientPhone }}
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">
+                  {{ formatDate(appointment.appointmentDate) }}
+                </div>
+                <div class="text-sm text-gray-500">
+                  {{ formatTime(appointment.appointmentTime) }}
+                </div>
+              </td>
+
+              <td class="px-6 py-4">
+                <div class="text-sm text-gray-900">
+                  {{ appointment.purpose }}
+                </div>
+              </td>
+
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span
+                  class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full"
+                  [ngClass]="getStatusColor(appointment.status)"
+                >
+                  <i [class]="getStatusIcon(appointment.status)" class="mr-1 mt-1"></i>
+                  {{ appointment.status }}
+                </span>
+              </td>
+
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                <div class="flex space-x-2">
+                  <!-- View Patient Profile Button -->
+                  <button
+                    (click)="viewAppointment(appointment)"
+                    class="text-indigo-600 hover:text-indigo-900"
+                    title="View Patient Profile"
+                    aria-label="View Patient Profile"
+                  >
+                    <i class="fas fa-user"></i>
+                  </button>
+
+                  <!-- Approve Button -->
+                  <button
+                    *ngIf="appointment.status === AppointmentStatus.PENDING"
+                    (click)="approveAppointment(appointment.id)"
+                    class="text-green-600 hover:text-green-900"
+                    title="Approve"
+                    aria-label="Approve"
+                  >
+                    <i class="fas fa-check"></i>
+                  </button>
+
+                  <!-- Cancel Button -->
+                  <button
+                    *ngIf="appointment.status === AppointmentStatus.PENDING || appointment.status === AppointmentStatus.CONFIRMED"
+                    (click)="cancelAppointment(appointment.id)"
+                    class="text-red-600 hover:text-red-900"
+                    title="Cancel"
+                    aria-label="Cancel"
+                  >
+                    <i class="fas fa-times"></i>
+                  </button>
+
+                  <!-- Mark as Completed -->
+                  <button
+                    *ngIf="appointment.status === AppointmentStatus.CONFIRMED"
+                    (click)="updateAppointmentStatus(appointment.id, AppointmentStatus.COMPLETED)"
+                    class="text-blue-600 hover:text-blue-900"
+                    title="Mark as Completed"
+                    aria-label="Mark as Completed"
+                  >
+                    <i class="fas fa-check-circle"></i>
+                  </button>
+
+                  <!-- Mark as No Show -->
+                  <button
+                    *ngIf="appointment.status === AppointmentStatus.CONFIRMED"
+                    (click)="updateAppointmentStatus(appointment.id, AppointmentStatus.NO_SHOW)"
+                    class="text-gray-600 hover:text-gray-900"
+                    title="Mark as No Show"
+                    aria-label="Mark as No Show"
+                  >
+                    <i class="fas fa-exclamation-triangle"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <!-- Pagination Controls -->
+        <div class="flex justify-end items-center mt-4 space-x-2 p-4">
+          <button
+            (click)="prevPage()"
+            [disabled]="currentPage === 1"
+            class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300"
+          >
+            Prev
+          </button>
+          <span>Page {{ currentPage }} of {{ totalPages }}</span>
+          <button
+            (click)="nextPage()"
+            [disabled]="currentPage === totalPages"
+            class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Patient Profile Modal -->
+  <div
+    *ngIf="showPatientProfileModal"
+    class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50"
+  >
+    <div
+      class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white"
+    >
+      <div class="mt-3">
+        <!-- Modal Header -->
+        <div
+          class="flex items-center justify-between pb-4 border-b border-gray-200"
+        >
+          <h3 class="text-lg font-semibold text-gray-900">
+            Patient Profile
+            <span
+              *ngIf="selectedPatientProfile?.currentAppointment"
+              class="text-sm text-gray-500 font-normal"
+            >
+              - Appointment Details
+            </span>
+          </h3>
+          <button
+            (click)="closePatientProfileModal()"
+            class="text-gray-400 hover:text-gray-600 transition-colors"
+          >
+            <i class="fas fa-times text-xl"></i>
+          </button>
+        </div>
+
+        <!-- Modal Content -->
+        <div class="py-4 max-h-96 overflow-y-auto">
+          <!-- Loading State -->
+          <div *ngIf="loadingPatientProfile" class="text-center py-8">
+            <div
+              class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"
+            ></div>
+            <p class="mt-2 text-gray-600">
+              Loading patient profile...
+            </p>
+          </div>
+
+          <!-- No Profile Found State -->
+          <div
+            *ngIf="!loadingPatientProfile && !selectedPatientProfile"
+            class="text-center py-8"
+          >
+            <div class="text-gray-400 mb-2">
+              <i class="fas fa-user-times text-4xl"></i>
+            </div>
+            <p class="text-lg text-gray-600">
+              Patient profile not found
+            </p>
+            <p class="text-sm text-gray-500">
+              The patient profile could not be loaded
+            </p>
+          </div>
+
+          <!-- Profile Content -->
+          <div
+            *ngIf="!loadingPatientProfile && selectedPatientProfile"
+            class="space-y-6"
+          >
+            <!-- Current Appointment Details (if viewing from appointment) -->
+            <div
+              *ngIf="selectedPatientProfile.currentAppointment"
+              class="bg-blue-50 rounded-lg p-4"
+            >
+              <h4 class="text-md font-semibold text-blue-800 mb-3">
+                Current Appointment
+              </h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-sm font-medium text-blue-700"
+                    >Date & Time</label
+                  >
+                  <p class="text-sm text-blue-900">
+                    {{ formatDate(selectedPatientProfile.currentAppointment.appointmentDate) }}
+                  </p>
+                  <p class="text-xs text-blue-600">
+                    {{ formatTime(selectedPatientProfile.currentAppointment.appointmentTime) }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-blue-700"
+                    >Purpose</label
+                  >
+                  <p class="text-sm text-blue-900">
+                    {{ selectedPatientProfile.currentAppointment.purpose }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-blue-700"
+                    >Status</label
+                  >
+                  <span
+                    class="inline-flex px-2 py-1 text-xs font-semibold rounded-full"
+                    [ngClass]="
+                      getStatusColor(
+                        selectedPatientProfile.currentAppointment.status
+                      )
+                    "
+                  >
+                    {{ selectedPatientProfile.currentAppointment.status }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Profile Status Notice -->
+            <div
+              *ngIf="!selectedPatientProfile.profileCompleted"
+              class="bg-yellow-50 border border-yellow-200 rounded-lg p-4"
+            >
+              <div class="flex items-center">
+                <i class="fas fa-exclamation-triangle text-yellow-600 mr-2"></i>
+                <p class="text-sm text-yellow-800">
+                  <strong>Note:</strong> This patient's profile is incomplete. Some information may be missing or unavailable.
+                </p>
+              </div>
+            </div>
+
+            <!-- Data Source Notice -->
+            <div
+              *ngIf="selectedPatientProfile.email && selectedPatientProfile.email !== 'Not available'"
+              class="bg-green-50 border border-green-200 rounded-lg p-4"
+            >
+              <div class="flex items-center">
+                <i class="fas fa-check-circle text-green-600 mr-2"></i>
+                <p class="text-sm text-green-800">
+                  <strong>Success:</strong> Patient data loaded from database.
+                </p>
+              </div>
+            </div>
+
+            <!-- Personal Information -->
+            <div>
+              <!-- Patient Profile Image -->
+              <div class="flex items-center mb-4">
+                <div class="w-20 h-20 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center mr-4">
+                  <i class="fas fa-user text-3xl text-gray-400"></i>
+                </div>
+                <div>
+                  <h3 class="text-lg font-semibold text-gray-900">
+                    {{ selectedPatientProfile.name || selectedPatientProfile.fullName }}
+                  </h3>
+                  <p class="text-sm text-gray-600">
+                    Patient ID: {{ selectedPatientProfile.id }}
+                  </p>
+                  <p class="text-xs text-gray-500">
+                    Profile Status: 
+                    <span
+                      class="inline-flex px-2 py-1 text-xs font-semibold rounded-full"
+                      [ngClass]="
+                        selectedPatientProfile.profileCompleted
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-yellow-100 text-yellow-800'
+                      "
+                    >
+                      {{ selectedPatientProfile.profileCompleted ? "Complete" : "Incomplete" }}
+                    </span>
+                  </p>
+                </div>
+              </div>
+              
+              <h4 class="text-md font-semibold text-gray-800 mb-3">
+                Personal Information
+              </h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Email</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.email || 'Not available' }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Phone</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.phone || 'Not available' }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Date of Birth</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.dateOfBirth || 'Not provided' }}
+                  </p>
+                  <p
+                    class="text-xs text-gray-500"
+                    *ngIf="
+                      selectedPatientProfile.dateOfBirth && 
+                      selectedPatientProfile.dateOfBirth !== 'Not provided' &&
+                      selectedPatientProfile.dateOfBirth !== 'Not available'
+                    "
+                  >
+                    {{ calculateAge(selectedPatientProfile.dateOfBirth) }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Gender</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.gender || 'Not provided' }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Blood Type</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.bloodType || 'Not provided' }}
+                  </p>
+                </div>
+              </div>
+              <div class="mt-4">
+                <label class="text-sm font-medium text-gray-600"
+                  >Address</label
+                >
+                <p class="text-sm text-gray-900">
+                  {{ selectedPatientProfile.address || 'Not provided' }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Emergency Contact -->
+            <div>
+              <h4 class="text-md font-semibold text-gray-800 mb-3">
+                Emergency Contact
+              </h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Contact Name</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.emergencyContact || selectedPatientProfile.emergencyContactName || 'Not provided' }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Contact Phone</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.emergencyPhone || selectedPatientProfile.emergencyContactPhone || 'Not provided' }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Relationship</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.emergencyRelation || selectedPatientProfile.emergencyContactRelation || 'Not provided' }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Medical Information -->
+            <div>
+              <h4 class="text-md font-semibold text-gray-800 mb-3">
+                Medical Information
+              </h4>
+              <div class="space-y-3">
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Allergies</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.allergies || 'Not provided' }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Current Medications</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.medications || selectedPatientProfile.currentMedications || 'Not provided' }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Medical History</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.medicalHistory || 'Not provided' }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Insurance Information -->
+            <div>
+              <h4 class="text-md font-semibold text-gray-800 mb-3">
+                Insurance Information
+              </h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Insurance Provider</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.insurance || 'Not provided' }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Policy Number</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.policyNumber || 'Not provided' }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Registration Information -->
+            <div>
+              <h4 class="text-md font-semibold text-gray-800 mb-3">
+                Registration Information
+              </h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Registration Date</label
+                  >
+                  <p class="text-sm text-gray-900">
+                    {{ selectedPatientProfile.registrationDate ? formatDate(selectedPatientProfile.registrationDate) : 'Not available' }}
+                  </p>
+                </div>
+                <div>
+                  <label class="text-sm font-medium text-gray-600"
+                    >Profile Status</label
+                  >
+                  <span
+                    class="inline-flex px-2 py-1 text-xs font-semibold rounded-full"
+                    [ngClass]="
+                      selectedPatientProfile.profileCompleted
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-yellow-100 text-yellow-800'
+                    "
+                  >
+                    {{
+                      selectedPatientProfile.profileCompleted
+                        ? "Complete"
+                        : "Incomplete"
+                    }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="flex justify-end pt-4 border-t border-gray-200">
+          <button
+            (click)="closePatientProfileModal()"
+            class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div> 

@@ -1,0 +1,115 @@
+<div class="w-64 bg-teal-800 text-white h-screen fixed">
+  <div class="p-4 bg-teal-800 flex items-center space-x-4 cursor-pointer font-body" (click)="navigateTo('profile')">
+    <div class="w-12 h-12 rounded-full bg-white overflow-hidden flex items-center justify-center">
+      <img *ngIf="adminProfile.avatar; else defaultIcon" [src]="adminProfile.avatar" alt="Admin Avatar" class="w-12 h-12 rounded-full" />
+      <ng-template #defaultIcon>
+        <i class="fas fa-user text-3xl text-cyan-800 font-body"></i>
+      </ng-template>
+    </div>
+    <div>
+      <h2 class="font-semibold font-body">{{ adminProfile.name }}</h2>
+      <p class="text-xs text-cyan-100 font-body">{{ adminProfile.email }}</p>
+    </div>
+  </div>
+
+  <div class="p-2 font-body">
+    <div class="sidebar-item p-3 mb-1 rounded flex items-center space-x-3 font-body"
+         [class.active]="activeRoute === 'dashboard'"
+         (click)="navigateTo('dashboard')">
+      <i class="fas fa-th-large font-body"></i>
+      <span>Dashboard</span>
+    </div>
+    <div class="sidebar-item p-3 mb-1 rounded flex items-center space-x-3 font-body"
+         [class.active]="activeRoute === 'doctors'"
+         (click)="navigateTo('doctors')">
+      <i class="fas fa-user-md font-body"></i>
+      <span>Doctors Management</span>
+    </div>
+    <div class="sidebar-item p-3 mb-1 rounded flex items-center space-x-3 font-body"
+         [class.active]="activeRoute === 'doctor-schedule'"
+         (click)="navigateTo('doctor-schedule')">
+      <i class="fas fa-calendar-alt font-body"></i>
+      <span>Doctor Schedules</span>
+    </div>
+    <div class="sidebar-item p-3 mb-1 rounded flex items-center space-x-3 font-body"
+         [class.active]="activeRoute === 'appointments'"
+         (click)="navigateTo('appointments')">
+      <i class="fas fa-calendar-check font-body"></i>
+      <span>Appointments</span>
+    </div>
+    <div class="sidebar-item p-3 mb-1 rounded flex items-center space-x-3 font-body"
+         [class.active]="activeRoute === 'patients'"
+         (click)="navigateTo('patients')">
+      <i class="fas fa-wheelchair font-body"></i>
+      <span>Patient Management</span>
+    </div>
+    <div class="sidebar-item p-3 mb-1 rounded flex items-center space-x-3 font-body"
+         [class.active]="activeRoute === 'contentmanagement'"
+         (click)="navigateTo('contentmanagement')">
+      <i class="fas fa-file-alt font-body"></i>
+      <span>Content Management</span>
+    </div>
+    <div class="sidebar-item p-3 mb-1 rounded flex items-center space-x-3 font-body"
+         [class.active]="activeRoute === 'reports'"
+         (click)="navigateTo('reports')">
+      <i class="fas fa-chart-bar font-body"></i>
+      <span>Report Management</span>
+    </div>
+  </div>
+
+  <div class="absolute bottom-0 w-64 p-2 font-body">
+    <div class="sidebar-item p-3 mb-1 rounded flex items-center space-x-3 font-body"
+         [class.active]="activeRoute === 'help'"
+         (click)="navigateTo('help')">
+      <i class="fas fa-question-circle font-body"></i>
+      <span>Help Center</span>
+    </div>
+    <div class="cursor-pointer flex items-center justify-center px-4 py-2 bg-white/10 backdrop-blur-sm text-white rounded-lg hover:bg-white/20 transition-all duration-200 border border-white/20 mb-2 font-body" (click)="openLogoutModal()">
+      <span>Logout</span>
+    </div>
+  </div>
+
+  <!-- Logout Confirmation Modal -->
+  <div *ngIf="showLogoutModal" 
+       class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 font-body"
+       (click)="closeLogoutModal()"
+       data-modal-id="admin-logout-modal">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4 relative" (click)="$event.stopPropagation()">
+      <!-- Close button -->
+      <button 
+        (click)="closeLogoutModal()" 
+        class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-xl font-bold focus:outline-none transition-colors duration-200"
+        aria-label="Close modal">
+        &times;
+      </button>
+      
+      <!-- Modal content -->
+      <div class="text-center">
+        <!-- Icon -->
+        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+          <i class="fas fa-sign-out-alt text-red-600 text-xl"></i>
+        </div>
+        
+        <!-- Title -->
+        <h3 class="text-lg font-bold text-gray-900 mb-2">Confirm Logout</h3>
+        
+        <!-- Message -->
+        <p class="text-sm text-gray-600 mb-6">Are you sure you want to logout?</p>
+        
+        <!-- Action buttons -->
+        <div class="flex justify-center space-x-3">
+          <button 
+            (click)="closeLogoutModal()" 
+            class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors duration-200">
+            Cancel
+          </button>
+          <button 
+            (click)="logout()" 
+            class="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-200">
+            Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

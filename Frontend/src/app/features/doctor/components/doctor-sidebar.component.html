@@ -1,0 +1,96 @@
+<div class="w-64 bg-teal-800 text-white h-screen fixed left-0 top-0 flex flex-col font-body">
+  <!-- Profile Section -->
+  <div class="p-4 bg-teal-800 flex items-center space-x-4 cursor-pointer font-body" (click)="navigateTo('profile')">
+    <div class="rounded-full bg-white overflow-hidden flex items-center justify-center">
+      <img *ngIf="profileImageUrl; else defaultIcon" [src]="profileImageUrl" alt="Doctor Avatar" class="w-12 h-12 rounded" />
+      <ng-template #defaultIcon>
+        <i class="fas fa-user text-3xl text-cyan-800 font-body"></i>
+      </ng-template>
+    </div>
+    <div>
+      <h2 class="font-semibold font-body">{{ getDisplayName() }}</h2>
+      <p class="text-xs text-cyan-100 font-body">{{ getDisplayEmail() }}</p>
+    </div>
+  </div>
+
+  <!-- Navigation Menu -->
+  <nav class="flex-1 p-4">
+    <ul class="space-y-2">
+      <!-- Dashboard -->
+      <li>
+        <a routerLink="dashboard" routerLinkActive="bg-teal-700" 
+           (click)="onNavigationClick('dashboard')"
+           class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-teal-700 transition-colors duration-200">
+          <i class="fas fa-tachometer-alt text-white text-lg"></i>
+          <span class="text-white font-medium">Dashboard</span>
+        </a>
+      </li>
+
+      <!-- Appointments -->
+      <li>
+        <a routerLink="appointments" routerLinkActive="bg-teal-700" 
+           (click)="onNavigationClick('appointments')"
+           class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-teal-700 transition-colors duration-200">
+          <i class="fas fa-calendar-alt text-white text-lg"></i>
+          <span class="text-white font-medium">Appointments</span>
+        </a>
+      </li>
+
+      <!-- Schedule -->
+      <li>
+        <a routerLink="schedule" routerLinkActive="bg-teal-700" 
+           (click)="onNavigationClick('schedule')"
+           class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-teal-700 transition-colors duration-200">
+          <i class="fas fa-list-check text-white text-lg"></i>
+          <span class="text-white font-medium">Schedule</span>
+        </a>
+      </li>
+
+      <!-- Patient Search -->
+      <li>
+        <a routerLink="patient-search" routerLinkActive="bg-teal-700" 
+           (click)="onNavigationClick('patient-search')"
+           class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-teal-700 transition-colors duration-200">
+          <i class="fas fa-search text-white text-lg"></i>
+          <span class="text-white font-medium">Patient Search</span>
+        </a>
+      </li>
+
+      <!-- Profile -->
+      
+    </ul>
+  </nav>
+
+  <!-- Logout Section -->
+  <div class="p-4 border-t border-teal-700">
+    <button (click)="logout()" 
+            class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-teal-700 transition-colors duration-200 w-full text-left">
+      <i class="fas fa-sign-out-alt text-white text-lg"></i>
+      <span class="text-white font-medium">Logout</span>
+    </button>
+  </div>
+
+  <!-- Hidden file input for image upload -->
+  <input #fileInput type="file" 
+         accept="image/*" 
+         style="display: none;"
+         (change)="onFileSelected($event)">
+
+  <!-- Logout Confirmation Modal -->
+  <div *ngIf="showLogoutModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 max-w-sm w-full mx-4">
+      <h3 class="text-lg font-semibold text-gray-900 mb-4">Confirm Logout</h3>
+      <p class="text-gray-600 mb-6">Are you sure you want to logout?</p>
+      <div class="flex space-x-3">
+        <button (click)="confirmLogout()" 
+                class="flex-1 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors">
+          Logout
+        </button>
+        <button (click)="cancelLogout()" 
+                class="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

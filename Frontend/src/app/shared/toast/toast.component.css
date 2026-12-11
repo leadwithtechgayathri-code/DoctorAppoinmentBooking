@@ -1,0 +1,59 @@
+.fixed {
+  position: fixed;
+}
+.bottom-6 {
+  bottom: 1.5rem;
+}
+.right-6 {
+  right: 1.5rem;
+}
+.z-50 {
+  z-index: 50;
+}
+.rounded-lg {
+  border-radius: 0.5rem;
+}
+.shadow-lg {
+  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+.px-6 {
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+.py-3 {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.flex {
+  display: flex;
+}
+.items-center {
+  align-items: center;
+}
+.space-x-3 > :not([hidden]) ~ :not([hidden]) {
+  margin-left: 0.75rem;
+}
+.min-w-\[220px\] {
+  min-width: 220px;
+}
+.ml-4 {
+  margin-left: 1rem;
+}
+.text-white {
+  color: #fff;
+}
+.bg-green-600 {
+  background-color: #16a34a;
+}
+.bg-red-600 {
+  background-color: #dc2626;
+}
+.bg-blue-600 {
+  background-color: #2563eb;
+}
+.hover\:text-gray-200:hover {
+  color: #e5e7eb;
+}
+.focus\:outline-none:focus {
+  outline: none;
+} 

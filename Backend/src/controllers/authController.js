@@ -1,0 +1,251 @@
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const db = require('../config/database');
+const { createSession, deleteSession } = require('../middleware/auth');
+const { generateUserId } = require('../utils/helpers');
+
+// Login endpoint
+const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email and password are required' });
+    }
+
+    console.log('🔐 Login attempt for email:', email);
+
+    // Find user by email
+    db.query('SELECT * FROM users WHERE email = ?', [email], async (err, results) => {
+      if (err) {
+        console.error('❌ Database error during login:', err);
+        return res.status(500).json({ message: 'Database error' });
+      }
+
+      if (results.length === 0) {
+        console.log('❌ Login failed: User not found');
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
+
+      const user = results[0];
+      console.log('👤 User found:', { id: user.id, role: user.role, email: user.email });
+
+      // Check password
+      const isValidPassword = await bcrypt.compare(password, user.password_hash);
+      if (!isValidPassword) {
+        console.log('❌ Login failed: Invalid password');
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
+
+      // Generate JWT token
+      const token = jwt.sign(
+        { 
+          userId: user.id, 
+          email: user.email, 
+          role: user.role,
+          name: user.name 
+        },
+        process.env.JWT_SECRET || 'your-secret-key',
+        { expiresIn: '24h' }
+      );
+
+      console.log('✅ Login successful for user:', user.id);
+
+      // Create session
+      try {
+        await createSession(user.id, token);
+      } catch (sessionError) {
+        console.error('❌ Session creation failed:', sessionError);
+        // Continue with login even if session creation fails
+      }
+
+      res.json({
+        message: 'Login successful',
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role
+        }
+      });
+    });
+  } catch (error) {
+    console.error('❌ Login error:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+// Register endpoint
+const register = async (req, res) => {
+  try {
+    const { email, password, name, role } = req.body;
+    
+    if (!email || !password || !name || !role) {
+      return res.status(400).json({ message: 'Email, password, name, and role are required' });
+    }
+
+    console.log('📝 Registration attempt for:', { email, name, role });
+
+    // Check if user already exists
+    db.query('SELECT id FROM users WHERE email = ?', [email], async (err, results) => {
+      if (err) {
+        console.error('❌ Database error checking existing user:', err);
+        return res.status(500).json({ message: 'Database error' });
+      }
+
+      if (results.length > 0) {
+        console.log('❌ Registration failed: Email already exists');
+        return res.status(400).json({ message: 'Email already registered' });
+      }
+
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      // Generate user ID
+      generateUserId(role, async (err, userId) => {
+        if (err) {
+          console.error('❌ Error generating user ID:', err);
+          return res.status(500).json({ message: 'Error creating user' });
+        }
+
+        // Create user
+        const userData = {
+          id: userId,
+          email,
+          password_hash: hashedPassword,
+          name,
+          role
+        };
+
+        console.log('Role value at registration:', role);
+        db.query('INSERT INTO users SET ?', userData, (err, result) => {
+          if (err) {
+            console.error('❌ Error creating user:', err);
+            return res.status(500).json({ message: 'Error creating user' });
+          }
+
+          console.log('✅ User created successfully:', userId);
+
+          function sendRegistrationResponse() {
+            // Generate JWT token
+            const token = jwt.sign(
+              { 
+                userId: userId, 
+                email: email, 
+                role: role,
+                name: name 
+              },
+              process.env.JWT_SECRET || 'your-secret-key',
+              { expiresIn: '24h' }
+            );
+
+            // Create session
+            createSession(userId, token).catch(err => {
+              console.error('❌ Session creation failed:', err);
+            });
+
+            res.status(201).json({
+              message: 'User registered successfully',
+              token,
+              user: {
+                id: userId,
+                email,
+                name,
+                role
+              }
+            });
+          }
+
+          // Normalize role check to handle case and whitespace
+          if (role && role.trim().toUpperCase() === 'PATIENT') {
+            const patientId = userId; // Use the same ID for patient table
+            const patientData = {
+              id: patientId,
+              user_id: userId,
+              full_name: name,
+              gender: '',
+              dateOfBirth: null,
+              address: '',
+              city: '',
+              state: '',
+              country: '',
+              zipCode: '',
+              phone: '',
+              contact_number: '',
+              emergencyContact: '',
+              emergencyPhone: '',
+              emergencyRelation: '',
+              occupation: '',
+              preferredLanguage: '',
+              bloodType: '',
+              allergies: '',
+              chronicConditions: '',
+              currentMedications: '',
+              previousSurgeries: '',
+              familyMedicalHistory: '',
+              primaryCarePhysician: '',
+              medicalHistory: '',
+              alcoholConsumption: '',
+              smokingStatus: '',
+              exerciseFrequency: '',
+              profileCompleted: false,
+              profileCompletionPercentage: 0,
+              registrationDate: new Date(),
+              lastLoginDate: null,
+              status: 'active',
+              token: null,
+              profileImage: null,
+              createdAt: new Date(),
+              updatedAt: new Date()
+            };
+            console.log('Attempting to insert patient row:', patientData);
+            db.query('INSERT INTO patient SET ?', patientData, (err, result) => {
+              if (err) {
+                console.error('❌ Error creating patient row:', err);
+                return res.status(500).json({ message: 'Error creating patient row' });
+              }
+              console.log('✅ Patient row inserted:', result);
+              // Only send response after patient insert
+              sendRegistrationResponse();
+            });
+          } else {
+            // For non-patients, send response immediately
+            sendRegistrationResponse();
+          }
+        });
+      });
+    });
+  } catch (error) {
+    console.error('❌ Registration error:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+// Logout endpoint
+const logout = async (req, res) => {
+  try {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+
+    if (token) {
+      try {
+        await deleteSession(token);
+        console.log('✅ Logout successful for user:', req.user.userId);
+      } catch (sessionError) {
+        console.error('❌ Session deletion failed:', sessionError);
+      }
+    }
+
+    res.json({ message: 'Logout successful' });
+  } catch (error) {
+    console.error('❌ Logout error:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+module.exports = {
+  login,
+  register,
+  logout
+}; 

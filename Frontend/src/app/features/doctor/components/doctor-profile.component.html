@@ -1,0 +1,237 @@
+<div class="min-h-screen bg-gray-50 p-6">
+  <div class="max-w-6xl mx-auto bg-white rounded-lg shadow-xl p-8">
+    <!-- Loading State -->
+    <div *ngIf="loading" class="flex justify-center items-center py-12">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600"></div>
+      <span class="ml-3 text-gray-600">Loading profile...</span>
+    </div>
+
+    <!-- Profile Content -->
+    <div *ngIf="!loading && profileForm" class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <!-- Left Column - Profile Info -->
+      <div class="lg:col-span-1 flex flex-col items-center">
+        <!-- Profile Image Section -->
+        <div class="relative mb-6">
+          <div class="w-24 h-24 rounded-full bg-teal-600 flex items-center justify-center overflow-hidden">
+            <img *ngIf="profileImageUrl" [src]="profileImageUrl" 
+                 class="w-24 h-24 rounded-full object-cover" 
+                 alt="Profile"
+                 (error)="onImageError($event)">
+            <i *ngIf="!profileImageUrl" class="fas fa-user-md text-white text-3xl"></i>
+          </div>
+          
+          <!-- Image Upload Button (only in edit mode) -->
+          <div *ngIf="editMode" class="absolute bottom-0 right-0">
+            <label for="profile-image" class="cursor-pointer">
+              <div class="w-10 h-10 bg-teal-600 rounded-full flex items-center justify-center text-white hover:bg-teal-700 transition-colors">
+                <i class="fas fa-camera text-sm"></i>
+              </div>
+            </label>
+            <input id="profile-image" type="file" accept="image/*" 
+                   (change)="onFileSelected($event)" class="hidden">
+          </div>
+        </div>
+
+        <!-- Profile Completion Indicator -->
+        <div class="w-full mb-6">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-sm font-medium text-gray-700">Profile Completion</span>
+            <span class="text-sm font-semibold" [ngClass]="getProfileCompletionColor()">
+              {{ profileCompletion }}%
+            </span>
+          </div>
+          <div class="w-full bg-gray-200 rounded-full h-2">
+            <div class="h-2 rounded-full transition-all duration-300"
+                 [ngClass]="profileCompletion >= 80 ? 'bg-green-500' : profileCompletion >= 60 ? 'bg-yellow-500' : 'bg-red-500'"
+                 [style.width.%]="profileCompletion"></div>
+          </div>
+          <p class="text-xs text-gray-500 mt-1">{{ getProfileCompletionStatus() }}</p>
+        </div>
+
+        <!-- Doctor Info -->
+        <h3 class="text-xl font-semibold text-gray-800 mb-2 text-center">{{ profileForm.value?.full_name || 'Doctor Name' }}</h3>
+        <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium mb-2">{{ profileForm.value?.department || 'Department' }}</span>
+        <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-medium mb-2">{{ profileForm.value?.specialization || 'Specialization' }}</span>
+        
+        <!-- Status Badge -->
+        <div class="mt-3">
+          <span class="px-3 py-1 text-xs rounded-full font-medium"
+                [ngClass]="profileForm.value?.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-600'">
+            {{ profileForm.value?.status | titlecase }}
+          </span>
+        </div>
+
+        <!-- Contact Info -->
+        <div class="mt-6 bg-gray-50 p-4 rounded-lg w-full">
+          <h4 class="font-medium text-gray-700 mb-3">Contact Information</h4>
+          <div class="space-y-2">
+            <p class="text-sm text-gray-600 flex items-center">
+              <i class="fas fa-envelope mr-3 w-4 text-center text-blue-500"></i>
+              <span class="break-all">{{ profileForm.value?.email || 'Not available' }}</span>
+            </p>
+            <p class="text-sm text-gray-600 flex items-center">
+              <i class="fas fa-phone mr-3 w-4 text-center text-green-500"></i>
+              <span>{{ profileForm.value?.contact_number || 'Not available' }}</span>
+            </p>
+            <p class="text-sm text-gray-600 flex items-center">
+              <i class="fas fa-id-card mr-3 w-4 text-center text-purple-500"></i>
+              <span class="font-mono">{{ doctor?.id || 'N/A' }}</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column - Form -->
+      <div class="lg:col-span-3">
+        <form *ngIf="profileForm" [formGroup]="profileForm" (ngSubmit)="saveProfile()" autocomplete="off">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Personal Information -->
+            <div class="bg-white border border-gray-200 rounded-lg p-6">
+              <h4 class="font-medium text-gray-700 mb-4 text-lg flex items-center">
+                <i class="fas fa-user mr-2 text-teal-600"></i>
+                Personal Information
+              </h4>
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                  <input type="text" formControlName="full_name" 
+                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                         [class.border-red-500]="profileForm.get('full_name')?.invalid && profileForm.get('full_name')?.touched">
+                  <div *ngIf="profileForm.get('full_name')?.invalid && profileForm.get('full_name')?.touched" 
+                       class="text-red-500 text-xs mt-1">Full name is required</div>
+                </div>
+                
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                  <input type="email" formControlName="email" [disabled]="true"
+                         class="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50">
+                </div>
+                
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Contact Number *</label>
+                  <input type="tel" formControlName="contact_number" 
+                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                         [class.border-red-500]="profileForm.get('contact_number')?.invalid && profileForm.get('contact_number')?.touched">
+                  <div *ngIf="profileForm.get('contact_number')?.invalid && profileForm.get('contact_number')?.touched" 
+                       class="text-red-500 text-xs mt-1">Valid contact number is required</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Professional Information -->
+            <div class="bg-white border border-gray-200 rounded-lg p-6">
+              <h4 class="font-medium text-gray-700 mb-4 text-lg flex items-center">
+                <i class="fas fa-stethoscope mr-2 text-teal-600"></i>
+                Professional Information
+              </h4>
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Department *</label>
+                  <select formControlName="department" 
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <option value="">Select Department</option>
+                    <option *ngFor="let dept of departments" [value]="dept">{{ dept }}</option>
+                  </select>
+                </div>
+                
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Specialization *</label>
+                  <input type="text" formControlName="specialization" 
+                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Experience (Years) *</label>
+                  <input type="number" formControlName="experience" min="0" max="50"
+                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">License Key *</label>
+                  <input type="text" formControlName="licence_key" 
+                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Additional Information -->
+          <div class="mt-6 bg-white border border-gray-200 rounded-lg p-6">
+            <h4 class="font-medium text-gray-700 mb-4 text-lg flex items-center">
+              <i class="fas fa-info-circle mr-2 text-teal-600"></i>
+              Additional Information
+            </h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Schedule *</label>
+                <textarea formControlName="schedule" rows="3"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                          placeholder="e.g., Monday-Friday: 9 AM - 5 PM"></textarea>
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Languages</label>
+                <input type="text" formControlName="languages" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                       placeholder="e.g., English, Spanish, French">
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Status *</label>
+                <select formControlName="status" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="on_leave">On Leave</option>
+                </select>
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Qualification *</label>
+                <input type="text" formControlName="qualification" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                       placeholder="e.g., MBBS, MD, PhD">
+              </div>
+            </div>
+          </div>
+
+          <!-- Bio Section -->
+          <div class="mt-6 bg-white border border-gray-200 rounded-lg p-6">
+            <h4 class="font-medium text-gray-700 mb-4 text-lg flex items-center">
+              <i class="fas fa-file-alt mr-2 text-teal-600"></i>
+              Bio & Additional Details
+            </h4>
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+                <textarea formControlName="bio" rows="4"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                          placeholder="Tell patients about your expertise, experience, and approach to care..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="mt-8 flex gap-3 justify-end">
+            <button *ngIf="!editMode" type="button" (click)="enableEdit()"
+                    class="px-6 py-3 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition-colors flex items-center gap-2">
+              <i class="fas fa-edit mr-2"></i> Edit Profile
+            </button>
+            
+            <button *ngIf="editMode" type="button" (click)="cancelEdit()"
+                    class="px-6 py-3 bg-gray-400 text-white rounded-md hover:bg-gray-500 transition-colors flex items-center gap-2">
+              <i class="fas fa-times mr-2"></i> Cancel
+            </button>
+            
+            <button *ngIf="editMode" type="submit" [disabled]="loading"
+                    class="px-6 py-3 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition-colors flex items-center gap-2 disabled:opacity-50">
+              <i *ngIf="loading" class="fas fa-spinner fa-spin mr-2"></i>
+              <i *ngIf="!loading" class="fas fa-save mr-2"></i>
+              {{ loading ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

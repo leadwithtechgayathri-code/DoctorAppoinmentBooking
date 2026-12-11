@@ -1,0 +1,749 @@
+<!-- doctor-management.component.html -->
+
+<!-- Toast Notification -->
+<div *ngIf="showToast" class="fixed top-4 right-4 z-50 animate-fade-in">
+  <div class="px-6 py-4 rounded-lg shadow-xl flex items-center font-body min-w-80 max-w-md"
+       [class]="toastType === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'">
+    <div class="flex items-center">
+      <i *ngIf="toastType === 'success'" class="fas fa-check-circle mr-3 text-lg"></i>
+      <i *ngIf="toastType === 'error'" class="fas fa-exclamation-circle mr-3 text-lg"></i>
+      <span class="flex-1">{{toastMessage}}</span>
+    </div>
+    <button (click)="showToast = false" class="ml-4 hover:opacity-75 transition-opacity">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div *ngIf="showDeleteModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 font-body">
+  <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+    <div class="p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold">Confirm Delete</h2>
+        <button (click)="closeDeleteModal()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <p class="mb-6">Are you sure you want to delete Dr. {{doctorToDelete?.name || doctorToDelete?.full_name}} (ID: {{doctorToDelete?.doctorId || doctorToDelete?.id}})?</p>
+      <div class="flex justify-end gap-3">
+        <button (click)="closeDeleteModal()" class="px-4 py-2 border border-gray-300 rounded-md">
+          Cancel
+        </button>
+        <button (click)="deleteDoctor()" class="px-4 py-2 bg-red-600 text-white rounded-md">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- View Modal -->
+<div *ngIf="showViewModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 font-body">
+  <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl">
+    <div class="p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-semibold text-gray-800">Doctor Profile</h2>
+        <button (click)="showViewModal = false" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <!-- Left Column - Profile Info -->
+        <div class="lg:col-span-1">
+          <div class="text-center">
+            <img [src]="viewingDoctor?.avatar || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgdmlld0JveD0iMCAwIDEyOCAxMjgiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiBmaWxsPSIjRjNGNEY2Ii8+CjxjaXJjbGUgY3g9IjY0IiBjeT0iNDgiIHI9IjIwIiBmaWxsPSIjOUI5QkEwIi8+CjxyZWN0IHg9IjM0IiB5PSI3NCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjQwIiByeD0iOCIgZmlsbD0iIzlCOUJBQCIvPgo8dGV4dCB4PSI2NCIgeT0iMTEwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzc0MTUxIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSJib2xkIj5EUjwvdGV4dD4KPC9zdmc+'"
+                 class="w-32 h-32 rounded-full object-cover border-4 border-teal-100 mb-4 mx-auto">
+            <h3 class="text-xl font-semibold text-gray-800 mb-2">{{viewingDoctor?.name}}</h3>
+            <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
+              {{viewingDoctor?.department}}
+            </span>
+
+            <!-- Status Badge -->
+            <div class="mt-3">
+              <span class="px-3 py-1 text-xs rounded-full font-medium"
+                    [class]="getStatusClass(viewingDoctor?.status)">
+                {{getStatusText(viewingDoctor?.status)}}
+              </span>
+            </div>
+          </div>
+
+          <!-- Contact Info -->
+          <div class="mt-6 bg-gray-50 p-4 rounded-lg">
+            <h4 class="font-medium text-gray-700 mb-3">Contact Information</h4>
+            <div class="space-y-2">
+              <p class="text-sm text-gray-600 flex items-center">
+                <i class="fas fa-envelope mr-3 w-4 text-center text-blue-500"></i>
+                <span class="break-all">{{viewingDoctor?.email}}</span>
+              </p>
+              <p class="text-sm text-gray-600 flex items-center">
+                <i class="fas fa-phone mr-3 w-4 text-center text-green-500"></i>
+                <span>{{viewingDoctor?.phone}}</span>
+              </p>
+              <p class="text-sm text-gray-600 flex items-center">
+                <i class="fas fa-id-card mr-3 w-4 text-center text-purple-500"></i>
+                <span class="font-mono">{{viewingDoctor?.doctorId || viewingDoctor?.id}}</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column - Professional Info -->
+        <div class="lg:col-span-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Professional Information -->
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+              <h4 class="font-medium text-gray-700 mb-4 text-lg">Professional Information</h4>
+              <div class="space-y-3">
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Doctor ID:</span>
+                  <span class="text-sm font-mono text-gray-800">{{viewingDoctor?.doctorId || viewingDoctor?.id}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Department:</span>
+                  <span class="text-sm text-gray-800">{{viewingDoctor?.department}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Schedule:</span>
+                  <span class="text-sm text-gray-800">{{viewingDoctor?.schedule || 'Not specified'}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Experience:</span>
+                  <span class="text-sm text-gray-800">{{viewingDoctor?.experience || 0}} years</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Licence Key:</span>
+                  <span class="text-sm font-mono text-gray-800">{{viewingDoctor?.licenceKey || 'Not specified'}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Gender:</span>
+                  <span class="text-sm text-gray-800">{{viewingDoctor?.gender || 'Not specified'}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Languages:</span>
+                  <span class="text-sm text-gray-800">{{viewingDoctor?.languages || 'Not specified'}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Joining Date:</span>
+                  <span class="text-sm text-gray-800">{{viewingDoctor?.joiningMonth}}/{{viewingDoctor?.joiningYear}}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Additional Information -->
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+              <h4 class="font-medium text-gray-700 mb-4 text-lg">Additional Information</h4>
+              <div class="space-y-3">
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">User ID:</span>
+                  <span class="text-sm font-mono text-gray-800">{{viewingDoctor?.id}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Created By:</span>
+                  <span class="text-sm text-gray-800">{{viewingDoctor?.createdBy || 'System'}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Created At:</span>
+                  <span class="text-sm text-gray-800">{{viewingDoctor?.createdAt | date:'medium'}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Last Updated:</span>
+                  <span class="text-sm text-gray-800">{{viewingDoctor?.updatedAt ? (viewingDoctor?.updatedAt | date:'medium') : 'Not available'}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-sm text-gray-500">Profile Image:</span>
+                  <span class="text-sm text-gray-800">{{viewingDoctor?.avatar ? 'Uploaded' : 'Not uploaded'}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Qualifications -->
+          <div class="mt-6 bg-white border border-gray-200 rounded-lg p-4">
+            <h4 class="font-medium text-gray-700 mb-3 text-lg">Qualifications</h4>
+            <p class="text-gray-800">{{viewingDoctor?.qualification || 'Not specified'}}</p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="mt-6 flex gap-3 justify-end">
+            <button (click)="viewingDoctor && showEditForm(viewingDoctor); showViewModal = false"
+                    class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
+              <i class="fas fa-edit mr-2"></i> Edit
+            </button>
+            <button (click)="viewingDoctor && initiateDelete(viewingDoctor); showViewModal = false"
+                    class="px-6 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors">
+              <i class="fas fa-trash-alt mr-2"></i> Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Doctor Form Modal -->
+<div *ngIf="showForm" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 font-body overflow-y-auto">
+  <div class="bg-white rounded-lg shadow-xl w-full max-w-7xl max-h-[95vh] overflow-y-auto">
+    <div class="p-8">
+      <div class="flex justify-between items-center mb-8">
+        <h2 class="text-2xl font-semibold text-gray-800">{{isEditing ? 'Edit' : 'Add'}} Doctor</h2>
+        <button (click)="cancelForm()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="mb-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <p class="text-sm text-blue-700">
+          <i class="fas fa-info-circle mr-2"></i>
+          Fields marked with <span class="text-red-500">*</span> are required. The form will be enabled for submission only when all required fields are properly filled.
+        </p>
+      </div>
+
+      <form #doctorForm="ngForm" (ngSubmit)="submitForm()" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Personal Information -->
+        <div class="lg:col-span-1">
+          <div class="bg-white border border-gray-200 rounded-lg p-6">
+            <h4 class="font-medium text-gray-700 mb-4 text-lg">Personal Information</h4>
+
+            <!-- Profile Image -->
+            <div class="text-center mb-4">
+              <img [src]="currentDoctor.avatar || 'https://randomuser.me/api/portraits/lego/1.jpg'"
+                   class="w-24 h-24 rounded-full object-cover border-2 border-gray-200 mb-3 mx-auto">
+              <label class="inline-block cursor-pointer px-4 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition text-sm">
+                <i class="fas fa-upload mr-2"></i> Choose Image
+                <input type="file" accept="image/*" (change)="onAvatarChange($event)" class="hidden" />
+              </label>
+              <p *ngIf="avatarFileName" class="text-xs text-gray-500 mt-2">{{avatarFileName}}</p>
+            </div>
+
+            <!-- Full Name -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Full Name <span class="text-red-600">*</span></label>
+              <input type="text" [(ngModel)]="currentDoctor.full_name" name="full_name" required
+                     (blur)="validateName(); updateFormValidity()"
+                     (input)="validateName(); updateFormValidity()"
+                     title="Doctor's Full Name" placeholder="Enter doctor's full name"
+                     class="w-full px-3 py-2 border rounded-md font-body"
+                     [class.cursor-not-allowed]="isEditing"
+                     [class.border-gray-300]="!nameError"
+                     [class.border-red-500]="nameError"
+                     [readonly]="isEditing" >
+              <p *ngIf="nameError" class="text-red-500 text-xs mt-1">{{nameError}}</p>
+            </div>
+
+            <!-- Gender -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Gender <span class="text-red-600">*</span></label>
+              <select [(ngModel)]="currentDoctor.gender" name="gender" required
+                      class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-teal-500 font-body"
+                      [class.select-blocked\:cursor-not-allowed]="isEditing"
+                      [disabled]="isEditing">
+                <option value="">Select Gender</option>
+                <option *ngFor="let gender of genderOptions" [value]="gender">{{gender}}</option>
+              </select>
+            </div>
+
+            <!-- Languages -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Languages</label>
+              <input type="text" [(ngModel)]="currentDoctor.languages" name="languages"
+                     title="Languages" placeholder="e.g., English, Hindi, Spanish"
+                     class="w-full px-3 py-2 border border-gray-300 rounded-md font-body">
+              <p class="text-xs text-gray-500 mt-1">
+                <i class="fas fa-info-circle mr-1"></i>
+                Enter languages separated by commas
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contact Information -->
+        <div class="lg:col-span-1">
+          <div class="bg-white border border-gray-200 rounded-lg p-6">
+            <h4 class="font-medium text-gray-700 mb-4 text-lg">Contact Information</h4>
+
+            <!-- Email -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Email <span class="text-red-600">*</span></label>
+              <input type="email" [(ngModel)]="currentDoctor.email" name="email" required
+                     (blur)="checkEmailExists(); updateFormValidity()"
+                     (input)="checkEmailExists(); updateFormValidity()"
+                     title="Doctor's Email Address" placeholder="Enter email address"
+                     class="w-full px-3 py-2 border rounded-md font-body"
+                     [class.cursor-not-allowed]="isEditing"
+                     [class.border-gray-300]="!emailError"
+                     [class.border-red-500]="emailError"
+                     [class.border-green-500]="currentDoctor.email && !emailError && isValidEmail(currentDoctor.email)"
+                     [readonly]="isEditing">
+              <p *ngIf="emailError" class="text-red-500 text-xs mt-1">{{emailError}}</p>
+              <p *ngIf="currentDoctor.email && !emailError && isValidEmail(currentDoctor.email)" class="text-green-500 text-xs mt-1">
+                <i class="fas fa-check-circle mr-1"></i> Email is valid and available
+              </p>
+            </div>
+
+            <!-- Phone -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Phone <span class="text-red-600">*</span></label>
+              <input type="tel" [(ngModel)]="currentDoctor.contact_number" name="contact_number" required
+                     pattern="[6-9]{1}[0-9]{9}"
+                     maxlength="10" minlength="10"
+                     (blur)="checkPhoneExists(); validatePhoneNumber(); updateFormValidity()"
+                     (input)="checkPhoneExists(); validatePhoneNumber(); updateFormValidity()"
+                     title="Doctor's Phone Number (10 digits, starts with 6-9)" placeholder="Enter phone number"
+                     class="w-full px-3 py-2 border rounded-md font-body"
+                     [class.border-gray-300]="!phoneError"
+                     [class.border-red-500]="phoneError"
+                     [class.border-green-500]="currentDoctor.contact_number && !phoneError">
+              <p *ngIf="phoneError" class="text-red-500 text-xs mt-1">{{phoneError}}</p>
+              <p *ngIf="currentDoctor.contact_number && !phoneError" class="text-green-500 text-xs mt-1">
+                <i class="fas fa-check-circle mr-1"></i> Phone number is available
+              </p>
+            </div>
+
+            <!-- Joining Date -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Joining Month</label>
+                <select [(ngModel)]="currentDoctor.joiningMonth" name="joiningMonth"
+                        (change)="updateExperience()"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-teal-500 font-body">
+                  <option *ngFor="let month of joiningMonths" [value]="month.value">{{month.name}}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Joining Year</label>
+                <select [(ngModel)]="currentDoctor.joiningYear" name="joiningYear"
+                        (change)="updateExperience()"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-teal-500 font-body">
+                  <option *ngFor="let year of joiningYears" [value]="year">{{year}}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Professional Information -->
+        <div class="lg:col-span-1">
+          <div class="bg-white border border-gray-200 rounded-lg p-6">
+            <h4 class="font-medium text-gray-700 mb-4 text-lg">Professional Information</h4>
+
+            <!-- Department -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Department <span class="text-red-600">*</span></label>
+              <select [(ngModel)]="currentDoctor.department" name="department" required
+                      (change)="validateDepartment(); updateQualifications(); updateFormValidity()"
+                      title="Select Department"
+                      class="w-full px-3 py-2 border rounded-md font-body"
+                      [class.border-gray-300]="!departmentError"
+                      [class.border-red-500]="departmentError">
+                <option value="">Select Department</option>
+                <option *ngFor="let dept of departments" [value]="dept">{{dept}}</option>
+              </select>
+              <p *ngIf="departmentError" class="text-red-500 text-xs mt-1">{{departmentError}}</p>
+            </div>
+
+            <!-- Qualifications -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Qualifications <span class="text-red-600">*</span></label>
+              <select [(ngModel)]="currentDoctor.qualification" name="qualification" required
+                      title="Select Qualification"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-md font-body">
+                <option value="">Select Qualification</option>
+                <option *ngFor="let qual of departmentQualifications" [value]="qual">{{qual}}</option>
+              </select>
+            </div>
+
+            <!-- Experience -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Experience (Years)</label>
+              <input type="number" [(ngModel)]="currentDoctor.experience" name="experience" min="0" max="50"
+                     title="Years of Experience" placeholder="Calculated from joining date"
+                     class="w-full px-3 py-2 border border-gray-300 rounded-md font-body bg-gray-50"
+                     readonly>
+              <p class="text-xs text-gray-500 mt-1">
+                <i class="fas fa-info-circle mr-1"></i>
+                Experience is automatically calculated from the joining date
+              </p>
+            </div>
+
+            <!-- Schedule -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Schedule <span class="text-red-600">*</span></label>
+              <input type="text" [(ngModel)]="currentDoctor.schedule" name="schedule"
+                     title="Doctor's Schedule" placeholder="e.g., Mon-Fri, 9AM-5PM"
+                     class="w-full px-3 py-2 border border-gray-300 rounded-md font-body">
+            </div>
+
+            <!-- Licence Key -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">Licence Key</label>
+              <div class="flex gap-2">
+                <input type="text" [(ngModel)]="currentDoctor.licence_key" name="licence_key"
+                       title="Licence Key" placeholder="Enter licence key"
+                       class="flex-1 px-3 py-2 border border-gray-300 rounded-md font-body">
+                <button type="button" (click)="generateAndAssignLicenceKey()"
+                        class="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 whitespace-nowrap text-sm">
+                  <i class="fas fa-magic mr-1"></i> Generate
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Password Fields (Only for new doctors) -->
+        <div class="lg:col-span-3" *ngIf="!isEditing">
+          <div class="bg-white border border-gray-200 rounded-lg p-6">
+            <h4 class="font-medium text-gray-700 mb-4 text-lg">Account Setup</h4>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Password -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Password <span class="text-red-600">*</span></label>
+                <div class="flex gap-2">
+                  <input type="password" [(ngModel)]="currentDoctor.password" name="password" required
+                         (blur)="validatePassword(); updateFormValidity()"
+                         (input)="validatePassword(); updateFormValidity()"
+                         title="Set a password for the doctor"
+                         placeholder="Enter password"
+                         class="flex-1 px-3 py-2 border rounded-md font-body"
+                         [class.border-gray-300]="!passwordError"
+                         [class.border-red-500]="passwordError">
+                  <button type="button" (click)="autoGeneratePassword()"
+                          class="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 whitespace-nowrap text-sm">
+                    <i class="fas fa-magic mr-1"></i> Generate
+                  </button>
+                </div>
+                <p *ngIf="passwordError" class="text-red-500 text-xs mt-1">{{passwordError}}</p>
+                <p *ngIf="currentDoctor.password && !passwordError" class="text-green-500 text-xs mt-1">
+                  <i class="fas fa-check-circle mr-1"></i> Password is strong and secure
+                </p>
+              </div>
+
+              <!-- Confirm Password -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Confirm Password <span class="text-red-600">*</span></label>
+                <input type="password" [(ngModel)]="confirmPassword" name="confirmPassword" required
+                       (blur)="validateConfirmPassword(); updateFormValidity()"
+                       (input)="validateConfirmPassword(); updateFormValidity()"
+                       title="Confirm the password"
+                       placeholder="Confirm password"
+                       class="w-full px-3 py-2 border rounded-md font-body"
+                       [class.border-gray-300]="!confirmPasswordError"
+                       [class.border-red-500]="confirmPasswordError">
+                <p *ngIf="confirmPasswordError" class="text-red-500 text-xs mt-1">{{confirmPasswordError}}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Buttons -->
+        <div class="lg:col-span-3 flex gap-3 justify-end mt-6 mb-4">
+          <button type="button" (click)="debugFormData()"
+                  class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors">
+            <i class="fas fa-bug mr-2"></i> Debug Form
+          </button>
+          <button type="button" (click)="cancelForm()"
+                  class="px-6 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors">
+            <i class="fas fa-times mr-2"></i> Cancel
+          </button>
+          <button type="submit" [disabled]="!isFormValid"
+                  class="px-6 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+            <i class="fas fa-save mr-2"></i> {{isEditing ? 'Update' : 'Add'}} Doctor
+          </button>
+
+        </div>
+
+      </form>
+      <style>
+        /* Custom class to show not-allowed cursor for blocked/disabled selects */
+        .select-blocked\:cursor-not-allowed:disabled,
+        .select-blocked\:cursor-not-allowed[disabled],
+        .cursor-not-allowed {
+          cursor: not-allowed !important;
+        }
+      </style>
+    </div>
+  </div>
+</div>
+
+<!-- Credentials Modal - Shows new doctor login credentials -->
+<div *ngIf="showCredentialsModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 font-body">
+  <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+    <div class="p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-green-600">
+          <i class="fas fa-check-circle mr-2"></i>Doctor Account Created!
+        </h2>
+        <button (click)="closeCredentialsModal()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="mb-6">
+        <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+          <p class="text-green-800 text-sm">
+            <i class="fas fa-info-circle mr-2"></i>
+            A new user account has been created for Dr. {{newDoctorCredentials?.full_name}}.
+            Please share these login credentials with the doctor.
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <div class="bg-gray-50 border rounded-lg p-3">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Login Email:</label>
+            <div class="flex items-center justify-between">
+              <span class="text-gray-900 font-mono bg-white px-2 py-1 rounded border">{{newDoctorCredentials?.email}}</span>
+              <button (click)="copyToClipboard(newDoctorCredentials?.email)"
+                      class="ml-2 text-blue-600 hover:text-blue-800 p-1">
+                <i class="fas fa-copy"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-gray-50 border rounded-lg p-3">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Temporary Password:</label>
+            <div class="flex items-center justify-between">
+              <span class="text-gray-900 font-mono bg-white px-2 py-1 rounded border">{{newDoctorCredentials?.password}}</span>
+              <button (click)="copyToClipboard(newDoctorCredentials?.password)"
+                      class="ml-2 text-blue-600 hover:text-blue-800 p-1">
+                <i class="fas fa-copy"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <p class="text-yellow-800 text-sm">
+            <i class="fas fa-exclamation-triangle mr-2"></i>
+            <strong>Important:</strong> The doctor will be required to change this password on their first login for security purposes.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3">
+        <button (click)="copyToClipboard(newDoctorCredentials?.email + '\\n' + newDoctorCredentials?.password)"
+                class="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50">
+          <i class="fas fa-copy mr-2"></i>Copy Both
+        </button>
+        <button (click)="closeCredentialsModal()"
+                class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+          <i class="fas fa-check mr-2"></i>Done
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Update Confirmation Modal -->
+<div *ngIf="showUpdateConfirmModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 font-body">
+  <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+    <div class="p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-blue-600">
+          <i class="fas fa-edit mr-2"></i>Confirm Update
+        </h2>
+        <button (click)="cancelUpdate()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="mb-6">
+        <p class="mb-3">Are you sure you want to update Dr. {{currentDoctor.full_name}} (ID: {{selectedDoctor?.doctorId || selectedDoctor?.id}})'s profile?</p>
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+          <p class="text-sm text-blue-700">
+            <i class="fas fa-info-circle mr-2"></i>
+            All changes will be saved and the doctor's information will be updated in the system.
+          </p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3">
+        <button (click)="cancelUpdate()" class="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50">
+          Cancel
+        </button>
+        <button (click)="confirmUpdate()" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+          <i class="fas fa-check mr-2"></i>Yes, Update
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel Confirmation Modal -->
+<div *ngIf="showCancelConfirmModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 font-body">
+  <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+    <div class="p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-orange-600">
+          <i class="fas fa-exclamation-triangle mr-2"></i>Confirm Cancel
+        </h2>
+        <button (click)="cancelCancel()" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="mb-6">
+        <p class="mb-3">Are you sure you want to cancel editing Dr. {{currentDoctor.full_name}} (ID: {{selectedDoctor?.doctorId || selectedDoctor?.id}})'s profile?</p>
+        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+          <p class="text-sm text-yellow-700">
+            <i class="fas fa-info-circle mr-2"></i>
+            All unsaved changes will be lost and you'll return to the doctor list.
+          </p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3">
+        <button (click)="cancelCancel()" class="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50">
+          Continue Editing
+        </button>
+        <button (click)="confirmCancel()" class="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700">
+          <i class="fas fa-times mr-2"></i>Yes, Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bg-gray-50 flex h-screen font-body">
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+    <!-- Top Navigation -->
+    <div class="bg-white p-4 flex justify-between items-center shadow-sm">
+      <div class="flex items-center space-x-4">
+        <div class="flex">
+          <input type="text" [(ngModel)]="searchTerm" (input)="filterDoctors()"
+                 placeholder="Search doctor name, email or ID"
+                 class="border border-gray-300 rounded-l py-1 px-4 w-64 focus:outline-none focus:ring-1 focus:ring-teal-500 font-body">
+          <button class="bg-teal-800 text-white px-4 py-1 rounded-r border border-teal-800" (click)="filterDoctors()">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <span class="text-sm text-gray-600">Today's Date</span>
+        <span class="text-sm font-semibold">{{ currentDate }}</span>
+        <div class="w-6 h-6 flex items-center justify-center">
+          <i class="fas fa-calendar-alt text-gray-600"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Doctor Management Content -->
+    <div class="flex-1 p-4">
+      <div class="bg-white rounded-lg shadow-md p-6 border-2 border-gray-200">
+        <div class="flex justify-between items-center mb-6">
+          <h1 class="text-2xl font-bold text-gray-800">Doctor Management</h1>
+          <div class="flex space-x-3">
+            <div class="relative">
+              <select [(ngModel)]="selectedDepartment" (change)="filterDoctors()"
+                      title="Filter doctors by department"
+                      class="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-8 focus:outline-none focus:ring-1 focus:ring-teal-500 font-body">
+                <option value="">All Departments</option>
+                <option *ngFor="let dept of departments" [value]="dept">{{dept}}</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                <i class="fas fa-chevron-down"></i>
+              </div>
+            </div>
+            <button (click)="showAddForm()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-md flex items-center gap-2">
+              <i class="fas fa-plus"></i> Add Doctor
+            </button>
+          </div>
+        </div>
+
+        <!-- Doctors Table -->
+        <div class="responsive-table">
+          <table class="w-full">
+            <thead>
+              <tr class="text-left text-gray-600">
+                <th class="px-6 py-3 border-b border-gray-200">Doctor</th>
+                <th class="px-6 py-3 border-b border-gray-200">Doctor ID</th>
+                <th class="px-6 py-3 border-b border-gray-200">Department</th>
+                <th class="px-6 py-3 border-b border-gray-200">Contact</th>
+                <th class="px-6 py-3 border-b border-gray-200">Availability</th>
+                <th class="px-6 py-3 border-b border-gray-200">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="text-gray-700">
+              <tr *ngFor="let doctor of paginatedDoctors" class="hover:bg-gray-50">
+                <td class="px-6 py-4 border-b border-gray-200">
+                  <div class="flex items-center">
+                    <img [src]="doctor.avatar || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjRjNGNEY2Ii8+CjxjaXJjbGUgY3g9IjIwIiBjeT0iMTUiIHI9IjYiIGZpbGw9IiM5QjlCQTAiLz4KPHJlY3QgeD0iMTAiIHk9IjIzIiB3aWR0aD0iMjAiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjOUI5QkFBIi8+Cjx0ZXh0IHg9IjIwIiB5PSIzNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzM3NDE1MSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjgiIGZvbnQtd2VpZ2h0PSJib2xkIj5EUjwvdGV4dD4KPC9zdmc+'"
+                         class="h-10 w-10 rounded-full object-cover mr-3">
+                    <div>
+                      <div class="font-medium">{{doctor.name}}</div>
+                      <div class="text-sm text-gray-500">{{doctor.email}}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 border-b border-gray-200">
+                  <span class="px-2 py-1 text-xs rounded-full bg-green-300 text-black">
+                    {{doctor.doctorId || doctor.id}}
+                  </span>
+                </td>
+                <td class="px-6 py-4 border-b border-gray-200">
+                  <span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">
+                    {{doctor.department}}
+                  </span>
+                </td>
+                <td class="px-6 py-4 border-b border-gray-200 text-sm">
+                  {{doctor.phone}}
+                </td>
+                <td class="px-6 py-4 border-b border-gray-200">
+                  <div class="text-sm">{{doctor.schedule}}</div>
+                  <div class="text-xs text-gray-500">{{doctor.availableSlots}} slots available</div>
+                </td>
+                <td class="px-6 py-4 border-b border-gray-200">
+                  <button (click)="viewDoctor(doctor)" class="text-teal-600 hover:text-teal-800 mr-3">
+                    <i class="fas fa-eye mr-1"></i> View
+                  </button>
+                  <button (click)="showEditForm(doctor)" class="text-blue-600 hover:text-blue-800 mr-3">
+                    <i class="fas fa-edit mr-1"></i> Edit
+                  </button>
+                  <button (click)="initiateDelete(doctor)" class="text-red-600 hover:text-red-800">
+                    <i class="fas fa-trash-alt mr-1"></i> Delete
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="filteredDoctors.length === 0">
+                <td colspan="6" class="px-6 py-4 text-center text-gray-500">No doctors found matching your criteria</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="flex justify-between items-center mt-6">
+          <div class="text-sm text-gray-600">
+            Showing <span class="font-medium">{{(currentPage - 1) * doctorsPerPage + 1}}</span> to <span class="font-medium">{{Math.min(currentPage * doctorsPerPage, filteredDoctors.length)}}</span> of <span class="font-medium">{{filteredDoctors.length}}</span> doctors
+          </div>
+          <div class="flex space-x-2">
+            <button (click)="changePage(currentPage - 1)" [disabled]="currentPage === 1"
+                    class="px-3 py-1 border rounded-lg text-gray-600 hover:bg-gray-100">
+              <i class="fas fa-chevron-left"></i>
+            </button>
+
+            <ng-container *ngIf="totalPages > 0">
+              <button *ngIf="currentPage > 3 && totalPages > 3" class="px-3 py-1">...</button>
+
+              <button *ngFor="let page of pages"
+                      (click)="changePage(page)"
+                      class="px-3 py-1 border rounded-lg"
+                      [class.bg-teal-600]="page === currentPage"
+                      [class.text-white]="page === currentPage"
+                      [class.text-gray-600]="page !== currentPage"
+                      [class.hover:bg-gray-100]="page !== currentPage">
+                {{ page }}
+              </button>
+
+              <button *ngIf="currentPage < totalPages - 2 && totalPages > 3" class="px-3 py-1">...</button>
+            </ng-container>
+
+            <button (click)="changePage(currentPage + 1)" [disabled]="currentPage === totalPages || totalPages === 0"
+                    class="px-3 py-1 border rounded-lg text-gray-600 hover:bg-gray-100">
+              <i class="fas fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

@@ -1,0 +1,84 @@
+.fixed {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+.bg-black.bg-opacity-50 {
+  background: rgba(0, 0, 0, 0.5);
+}
+.bg-white {
+  background: #fff;
+}
+.rounded-lg {
+  border-radius: 0.5rem;
+}
+.shadow-xl {
+  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+.max-w-sm {
+  max-width: 24rem;
+}
+.p-6 {
+  padding: 1.5rem;
+}
+.mx-4 {
+  margin-left: 1rem;
+  margin-right: 1rem;
+}
+.text-lg {
+  font-size: 1.125rem;
+}
+.font-bold {
+  font-weight: 700;
+}
+.text-gray-900 {
+  color: #1a202c;
+}
+.text-gray-700 {
+  color: #4a5568;
+}
+.text-gray-600 {
+  color: #718096;
+}
+.border {
+  border-width: 1px;
+}
+.border-gray-300 {
+  border-color: #d1d5db;
+}
+.rounded-lg {
+  border-radius: 0.5rem;
+}
+.bg-teal-600 {
+  background-color: #319795;
+}
+.text-white {
+  color: #fff;
+}
+.hover\:bg-teal-700:hover {
+  background-color: #285e61;
+}
+.hover\:bg-gray-50:hover {
+  background-color: #f9fafb;
+}
+.flex {
+  display: flex;
+}
+.justify-end {
+  justify-content: flex-end;
+}
+.space-x-3 > :not([hidden]) ~ :not([hidden]) {
+  margin-left: 0.75rem;
+}
+.pt-4 {
+  padding-top: 1rem;
+}
+.mb-4 {
+  margin-bottom: 1rem;
+} 

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legacy Content Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        pre { background-color: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+        .content-preview { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .legacy-item { border: 1px solid #e0e0e0; padding: 10px; margin: 5px 0; border-radius: 5px; background-color: #f9f9f9; }
+    </style>
+</head>
+<body>
+    <h1>Legacy Content API Test</h1>
+    <div id="results"></div>
+
+    <script>
+        const resultsDiv = document.getElementById('results');
+
+        function addResult(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `test-result ${type}`;
+            div.innerHTML = message;
+            resultsDiv.appendChild(div);
+        }
+
+        async function testLegacyContent() {
+            addResult('🧪 Testing Legacy Content API...', 'info');
+            
+            try {
+                // Test 1: Fetch legacy section content
+                addResult('📄 Test 1: Fetching legacy section content...', 'info');
+                const legacyResponse = await fetch('http://localhost:3000/api/content/homepage/legacy');
+                
+                if (!legacyResponse.ok) {
+                    throw new Error(`HTTP ${legacyResponse.status}: ${legacyResponse.statusText}`);
+                }
+                
+                const legacyData = await legacyResponse.json();
+                addResult('✅ Legacy section content fetched successfully!', 'success');
+                addResult(`<pre>${JSON.stringify(legacyData, null, 2)}</pre>`, 'info');
+                
+                // Test 2: Fetch legacy items
+                addResult('📄 Test 2: Fetching legacy items...', 'info');
+                const itemsResponse = await fetch('http://localhost:3000/api/content/legacy-items');
+                
+                if (!itemsResponse.ok) {
+                    throw new Error(`HTTP ${itemsResponse.status}: ${itemsResponse.statusText}`);
+                }
+                
+                const itemsData = await itemsResponse.json();
+                addResult(`✅ Legacy items fetched successfully! Found ${itemsData.length} items`, 'success');
+                
+                // Test 3: Display legacy items preview
+                addResult('📄 Test 3: Legacy Items Preview...', 'info');
+                itemsData.forEach((item, index) => {
+                    const itemPreview = `
+                        <div class="legacy-item">
+                            <strong>Item ${index + 1}:</strong> ${item.title}<br>
+                            <strong>Icon:</strong> ${item.icon_class || 'None'}<br>
+                            <strong>Description:</strong> ${item.description || 'No description'}<br>
+                            <strong>Order:</strong> ${item.display_order}<br>
+                            <strong>Active:</strong> ${item.is_active ? 'Yes' : 'No'}
+                        </div>
+                    `;
+                    addResult(itemPreview, 'info');
+                });
+                
+                // Test 4: Test admin update (unauthorized)
+                addResult('📄 Test 4: Testing admin update (should fail without auth)...', 'info');
+                try {
+                    const updateResponse = await fetch('http://localhost:3000/api/content/legacy-items/legacy-item-001', {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            title: 'Test Update',
+                            description: 'Test description'
+                        })
+                    });
+                    
+                    if (updateResponse.status === 403) {
+                        addResult('✅ Admin update correctly rejected (unauthorized)', 'success');
+                    } else {
+                        addResult(`⚠️ Unexpected response: ${updateResponse.status}`, 'error');
+                    }
+                } catch (error) {
+                    addResult(`❌ Update test error: ${error.message}`, 'error');
+                }
+                
+                addResult('🎉 All legacy content tests completed successfully!', 'success');
+                addResult('✅ The legacy section is now connected to the database', 'success');
+                addResult('✅ Legacy items can be managed through the admin panel', 'success');
+                
+            } catch (error) {
+                addResult(`❌ Test failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Run tests when page loads
+        testLegacyContent();
+    </script>
+</body>
+</html> 

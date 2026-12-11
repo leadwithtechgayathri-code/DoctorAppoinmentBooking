@@ -1,0 +1,26 @@
+# Secrets — never commit real credentials (see Backend/src/.env.example)
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build output and caches
+dist/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# Old source snapshots (the code itself is tracked)
+*.zip
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

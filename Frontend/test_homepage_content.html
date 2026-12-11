@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homepage Content Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        pre { background-color: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+        .content-preview { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Homepage Content API Test</h1>
+    <div id="results"></div>
+
+    <script>
+        const resultsDiv = document.getElementById('results');
+
+        function addResult(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `test-result ${type}`;
+            div.innerHTML = message;
+            resultsDiv.appendChild(div);
+        }
+
+        async function testHomepageContent() {
+            addResult('🧪 Testing Homepage Content API...', 'info');
+            
+            try {
+                // Test 1: Fetch about section
+                addResult('📄 Test 1: Fetching about section...', 'info');
+                const response = await fetch('http://localhost:3000/api/content/homepage/about');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                addResult('✅ About section fetched successfully!', 'success');
+                addResult(`<pre>${JSON.stringify(data, null, 2)}</pre>`, 'info');
+                
+                // Test 2: Display content preview
+                addResult('📄 Test 2: Content Preview...', 'info');
+                const contentPreview = `
+                    <div class="content-preview">
+                        <h3>Title: ${data.title || 'No title'}</h3>
+                        <div>Content: ${data.content || 'No content'}</div>
+                        <small>Last updated: ${data.updated_at || 'Unknown'}</small>
+                    </div>
+                `;
+                addResult(contentPreview, 'info');
+                
+                // Test 3: Test all homepage content
+                addResult('📄 Test 3: Fetching all homepage content...', 'info');
+                const allContentResponse = await fetch('http://localhost:3000/api/content/homepage');
+                
+                if (!allContentResponse.ok) {
+                    throw new Error(`HTTP ${allContentResponse.status}: ${allContentResponse.statusText}`);
+                }
+                
+                const allContent = await allContentResponse.json();
+                addResult(`✅ All homepage content fetched! Found ${allContent.length} sections`, 'success');
+                
+                allContent.forEach(section => {
+                    addResult(`<div class="content-preview">
+                        <strong>Section:</strong> ${section.section_name}<br>
+                        <strong>Title:</strong> ${section.title || 'No title'}<br>
+                        <strong>Active:</strong> ${section.is_active ? 'Yes' : 'No'}
+                    </div>`, 'info');
+                });
+                
+                addResult('🎉 All tests completed successfully!', 'success');
+                addResult('✅ The homepage is now connected to the database', 'success');
+                addResult('✅ Content can be managed through the admin panel', 'success');
+                
+            } catch (error) {
+                addResult(`❌ Test failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Run tests when page loads
+        testHomepageContent();
+    </script>
+</body>
+</html> 

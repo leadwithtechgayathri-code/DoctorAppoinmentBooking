@@ -1,0 +1,62 @@
+/* Guest Navbar Component Styles */
+
+/* Font classes */
+.font-title {
+  font-family: 'Poppins', sans-serif;
+}
+
+.font-body {
+  font-family: 'Inter', sans-serif;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .text-xl {
+    font-size: 1.125rem;
+  }
+  
+  .text-[12px] {
+    font-size: 0.75rem;
+  }
+  
+  .text-[15px] {
+    font-size: 0.9375rem;
+  }
+}
+
+/* Mobile menu animations */
+#mobile-menu {
+  transition: all 0.3s ease-in-out;
+}
+
+#mobile-menu.hidden {
+  display: none;
+}
+
+/* Button hover effects */
+.btn-primary:hover,
+.btn-secondary:hover {
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3);
+}
+
+/* Logo hover effect */
+.w-12.h-12:hover {
+  transform: scale(1.05);
+  transition: transform 0.2s ease;
+}
+
+/* Navigation link active state */
+.nav-link.router-link-active {
+  color: #0f766e;
+}
+
+.nav-link.router-link-active::after {
+  width: 100%;
+} 

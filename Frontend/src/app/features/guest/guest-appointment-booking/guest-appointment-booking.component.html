@@ -1,0 +1,247 @@
+<!-- Guest Appointment Booking Component -->
+<div class="bg-gray-50 min-h-screen">
+  <!-- Guest Navbar -->
+  <app-guest-navbar></app-guest-navbar>
+  
+  <div class="py-8">
+    <div class="container mx-auto px-4 max-w-4xl">
+    <!-- Header -->
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-800">Book Appointment</h1>
+          <p class="text-gray-600 mt-1">Complete your appointment booking</p>
+        </div>
+        <button
+          (click)="goBackToDoctorSearch()"
+          class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors">
+          <i class="fas fa-arrow-left mr-2"></i>Back to Search
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="bg-white rounded-lg shadow-sm p-8 text-center">
+      <i class="fas fa-spinner fa-spin text-3xl text-teal-600 mb-4"></i>
+      <p class="text-gray-600">Loading doctor information...</p>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
+      <i class="fas fa-exclamation-triangle mr-2"></i>
+      {{ errorMessage }}
+    </div>
+
+    <!-- Main Content -->
+    <div *ngIf="!isLoading && doctor" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Doctor Information -->
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-lg shadow-sm p-6">
+          <div class="text-center mb-6">
+            <div class="w-24 h-24 rounded-full bg-teal-100 flex items-center justify-center overflow-hidden mx-auto mb-4">
+              <img *ngIf="getDoctorImage(doctor)" [src]="getDoctorImage(doctor)" alt="Doctor Image" class="w-24 h-24 object-cover rounded-full" (error)="onImageError($event)" />
+              <i *ngIf="!getDoctorImage(doctor)" class="fas fa-user-md text-4xl text-teal-700"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800">Dr. {{doctor.name}}</h3>
+            <p class="text-gray-600">{{doctor.specialization}}</p>
+            <p class="text-sm text-gray-500 mt-1">{{doctor.experience}} Experience</p>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-semibold text-gray-800 mb-2">Qualifications</h4>
+              <p class="text-gray-600 text-sm">{{doctor.qualification}}</p>
+            </div>
+
+            <div>
+              <h4 class="font-semibold text-gray-800 mb-2">Languages</h4>
+              <p class="text-gray-600 text-sm">{{doctor.languages?.join(', ') || 'English'}}</p>
+            </div>
+
+            <div>
+              <h4 class="font-semibold text-gray-800 mb-2">Location</h4>
+              <p class="text-gray-600 text-sm">{{doctor.location}}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Booking Form -->
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-lg shadow-sm p-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-6">Appointment Details</h3>
+
+          <!-- Date and Time Selection -->
+          <div class="mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Appointment Date</label>
+                <input
+                  type="date"
+                  [(ngModel)]="selectedDate"
+                  (change)="onDateChange()"
+                  [min]="minDate"
+                  [max]="maxDate"
+                  class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+            </div>
+
+            <!-- Available Slots -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-3">Available Time Slots</label>
+              
+              <div *ngIf="isSlotsLoading" class="text-center py-4">
+                <i class="fas fa-spinner fa-spin text-teal-600 mr-2"></i>
+                <span class="text-gray-600">Loading available slots...</span>
+              </div>
+
+              <div *ngIf="!isSlotsLoading && availableSlots.length > 0" class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                <button
+                  *ngFor="let slot of availableSlots"
+                  (click)="selectSlot(slot)"
+                  [disabled]="slot.isFullyBooked"
+                  class="p-4 border rounded-lg text-center transition-all"
+                  [ngClass]="{
+                    'border-teal-500 bg-teal-50': selectedSlot?.id === slot.id && !slot.isFullyBooked,
+                    'border-gray-300 hover:border-teal-300': selectedSlot?.id !== slot.id && !slot.isFullyBooked,
+                    'border-red-300 bg-red-50 text-gray-500 cursor-not-allowed': slot.isFullyBooked
+                  }">
+                  <div class="font-medium">{{formatTime(slot.startTime)}}</div>
+                  <div class="text-xs text-gray-600 mt-1">{{getSlotAvailabilityText(slot)}}</div>
+                  <div *ngIf="slot.isFullyBooked" class="text-xs text-red-600 mt-1">Full</div>
+                </button>
+              </div>
+
+              <div *ngIf="!isSlotsLoading && availableSlots.length === 0" class="text-center py-8">
+                <i class="fas fa-calendar-times text-gray-400 text-3xl mb-4"></i>
+                <p class="text-gray-500">No available slots for this date</p>
+                <p class="text-gray-400 text-sm">Please select a different date</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Guest Information Form -->
+          <div *ngIf="selectedSlot && !selectedSlot.isFullyBooked" class="space-y-4">
+            <h4 class="font-semibold text-gray-800 mb-4">Your Information</h4>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
+                <input
+                  type="text"
+                  [(ngModel)]="bookingForm.patientName"
+                  placeholder="Enter your full name"
+                  class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  required>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Email Address *</label>
+                <input
+                  type="email"
+                  [(ngModel)]="bookingForm.email"
+                  placeholder="Enter your email"
+                  class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  required>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number *</label>
+                <input
+                  type="tel"
+                  [(ngModel)]="bookingForm.phone"
+                  placeholder="Enter your phone number"
+                  class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  required>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Purpose of Visit *</label>
+              <textarea
+                [(ngModel)]="bookingForm.purpose"
+                placeholder="Please describe the reason for your visit, symptoms, or concerns..."
+                rows="3"
+                class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                required></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Additional Notes</label>
+              <textarea
+                [(ngModel)]="bookingForm.notes"
+                placeholder="Any additional information, medications, or special requirements..."
+                rows="2"
+                class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+            </div>
+
+            <!-- Selected Appointment Summary -->
+            <div class="bg-teal-50 border border-teal-200 rounded-lg p-4">
+              <h5 class="font-semibold text-teal-800 mb-3">Appointment Summary</h5>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Date:</span>
+                  <span class="font-medium">{{selectedDate}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Time:</span>
+                  <span class="font-medium">{{formatTime(selectedSlot.startTime)}} - {{formatTime(selectedSlot.endTime)}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Doctor:</span>
+                  <span class="font-medium">Dr. {{doctor.name}}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-600">Specialization:</span>
+                  <span class="font-medium">{{doctor.specialization}}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Guest Notice -->
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div class="flex items-start">
+                <i class="fas fa-info-circle text-blue-600 mr-3 mt-1"></i>
+                <div>
+                  <h5 class="font-semibold text-blue-800 mb-2">Complete Your Booking</h5>
+                  <p class="text-blue-700 text-sm mb-3">
+                    To complete your appointment booking, you need to sign in to your account or create a new one.
+                    Your information will be saved and you can complete the booking after authentication.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3 pt-4">
+              <button
+                (click)="navigateToSignIn()"
+                [disabled]="!bookingForm.patientName || !bookingForm.email || !bookingForm.phone || !bookingForm.purpose"
+                class="flex-1 bg-teal-600 text-white py-3 px-6 rounded-lg hover:bg-teal-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed">
+                <i class="fas fa-sign-in-alt mr-2"></i>
+                Sign In to Complete Booking
+              </button>
+              
+              <button
+                (click)="navigateToRegister()"
+                [disabled]="!bookingForm.patientName || !bookingForm.email || !bookingForm.phone || !bookingForm.purpose"
+                class="flex-1 bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed">
+                <i class="fas fa-user-plus mr-2"></i>
+                Create Account & Book
+              </button>
+            </div>
+
+            <div class="text-center">
+              <button
+                (click)="goBackToDoctorSearch()"
+                class="text-gray-500 hover:text-gray-700 text-sm">
+                Continue browsing as guest
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div> 
