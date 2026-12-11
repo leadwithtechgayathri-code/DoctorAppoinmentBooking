@@ -149,7 +149,11 @@ Go to <http://localhost:4200/login>.
 
 > ⚠️ These are **demo passwords** for local use. Change them, and set a strong `JWT_SECRET`, before running the app anywhere real.
 
-New patients can also sign up from the **Sign up** link on the login page.
+New patients can also sign up from the **Sign up** link on the login page. (Sign-up only creates patient accounts; admins add doctors.)
+
+### Forgotten password
+
+There is no email-based reset. An admin opens **Patient Management** or **Doctors Management**, clicks **Reset password** on the user's row, and gives the user the one-time temporary password that appears. The user is signed out everywhere, logs in with the temporary password, and must choose a new one before they can do anything else. Any logged-in user can also change their password at <http://localhost:4200/change-password>.
 
 ## 7. Everyday use
 
@@ -169,7 +173,7 @@ cd Backend
 npm test
 ```
 
-Note: 8 of the 11 existing backend unit tests currently fail; they were already failing before the PostgreSQL migration and mock the database, so they don't reflect whether the app works.
+The tests cover the admin routes and controller and the login/session middleware. They use a mocked database, so PostgreSQL doesn't need to be running.
 
 ## 8. Troubleshooting
 
@@ -240,23 +244,22 @@ DoctorAppoinmentBooking/
 └── Documentation/                 # API and project documentation (Word/PDF)
 ```
 
-**Legacy files:** the other `.js` scripts in `Backend/` (such as `createAdmin.js`, `create_sample_*.js`, `check_*.js`, `test_*.js`, `update_*.js`) and `Documentation/COMPLETE_DB_SETUP.sql` were written for the earlier MySQL version and no longer run. Use `setup_database.js` and `seed_sample_data.js` instead.
 
 ## 10. Features by role
 
-**Admin** — dashboard with appointment statistics; manage doctors (add, edit, delete) and their schedules; view and manage patients; oversee all appointments and approve or reject reschedule requests; reports; edit homepage content (banners, specialties, contact info); view and end active login sessions.
+**Admin** — dashboard with appointment statistics; manage doctors (add, edit, delete) and their schedules; view and manage patients; oversee all appointments and approve or reject reschedule requests; reports; edit homepage content (banners, specialties, contact info); view and end active login sessions (ending a session signs that user out immediately); reset a doctor's or patient's password.
 
-**Doctor** — dashboard of upcoming appointments; approve, cancel, complete or mark no-show; manage weekly time slots; search their patients; edit their profile.
+**Doctor** — dashboard of upcoming appointments; approve, cancel, complete or mark no-show; manage weekly time slots; search their own patients (those who have booked with them); edit their profile.
 
 **Patient** — complete a medical profile; find doctors by specialty, gender or language and book a slot; cancel or change appointment dates; view medical records (completed visits).
 
 **Visitors (not logged in)** — browse the homepage, doctors and their open slots; sign up to book.
 
-**Not built yet:** online prescriptions, lab results, billing and password reset show a "not available yet" page.
+**Not built yet:** online prescriptions, lab results and billing show a "not available yet" page.
 
 ### API overview
 
-All endpoints are under `http://localhost:3000/api`. Log in with `POST /api/login` (`{ "email", "password" }`) and send the returned token as `Authorization: Bearer <token>`.
+All endpoints are under `http://localhost:3000/api`. Log in with `POST /api/login` (`{ "email", "password" }`) and send the returned token as `Authorization: Bearer <token>`. Logging out, an admin ending the session, or a password reset makes the token stop working immediately.
 
 | Area | Base path | Who can use it |
 |---|---|---|
@@ -264,7 +267,8 @@ All endpoints are under `http://localhost:3000/api`. Log in with `POST /api/logi
 | Public doctor directory and slots | `/api/public/...` | anyone |
 | Homepage content (read) | `/api/content/...` | anyone (editing: admin) |
 | Patient portal | `/api/patient/...` | logged-in patients (own data only) |
-| Doctor portal | `/api/doctor/...` | logged-in doctors (own schedule only) |
+| Doctor portal | `/api/doctor/...` | logged-in doctors (own schedule and own patients only) |
+| Change own password | `/api/change-password` | any logged-in user |
 | Administration | `/api/admin/...` | admins |
 
 The full API reference is in `Documentation/API_DOCUMENTATION.docx`.
