@@ -36,10 +36,29 @@ const mockAdminController = {
   updateAppointmentStatus: jest.fn((req, res) => res.json({ success: true })),
   getAdminProfile: jest.fn((req, res) => res.json({ profile: {} })),
   updateAdminProfile: jest.fn((req, res) => res.json({ success: true })),
-  updateAdminPassword: jest.fn((req, res) => res.json({ success: true }))
+  updateAdminPassword: jest.fn((req, res) => res.json({ success: true })),
+  // Routes added after these tests were first written
+  sendMessageToPatient: jest.fn((req, res) => res.json({ success: true })),
+  changeAppointmentDoctor: jest.fn((req, res) => res.json({ success: true })),
+  reassignAppointmentToSimilarDoctor: jest.fn((req, res) => res.json({ success: true })),
+  getAllRescheduleRequests: jest.fn((req, res) => res.json([])),
+  approveRescheduleRequest: jest.fn((req, res) => res.json({ success: true })),
+  rejectRescheduleRequest: jest.fn((req, res) => res.json({ success: true })),
+  truncateTables: jest.fn((req, res) => res.json({ success: true })),
+  clearAllData: jest.fn((req, res) => res.json({ success: true })),
+  getDoctorProfileImage: jest.fn((req, res) => res.json({})),
+  updateAdminProfileImage: jest.fn((req, res) => res.json({ success: true }))
 };
 
 jest.mock('../src/controllers/adminController', () => mockAdminController);
+
+// The admin router also serves login sessions (from the patient controller);
+// mock it and the database so no real connection is opened during tests.
+jest.mock('../src/controllers/patientController', () => ({
+  getAllSessions: jest.fn((req, res) => res.json([])),
+  deleteSession: jest.fn((req, res) => res.json({ success: true }))
+}));
+jest.mock('../src/config/database', () => ({ query: jest.fn() }));
 
 const adminRoutes = require('../src/routes/adminRoutes');
 
@@ -199,14 +218,14 @@ describe('Admin Routes Tests', () => {
       expect(response.body).toEqual({ success: true });
     });
 
-    it('should handle PUT /api/admin/password route', async () => {
+    it('should handle PUT /api/admin/profile/password route', async () => {
       const passwordData = {
         currentPassword: 'oldpassword',
         newPassword: 'newpassword'
       };
 
       const response = await request(app)
-        .put('/api/admin/password')
+        .put('/api/admin/profile/password')
         .send(passwordData)
         .expect(200);
 
