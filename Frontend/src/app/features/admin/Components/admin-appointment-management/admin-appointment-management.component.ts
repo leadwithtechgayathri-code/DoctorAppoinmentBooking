@@ -272,24 +272,6 @@ throw new Error('Method not implemented.');
     }
   }
 
-  findSlot(slotId: string): any {
-  const schedulesStr = localStorage.getItem('doctorSchedules');
-  const schedules = schedulesStr ? JSON.parse(schedulesStr) : {};
-
-  for (const doctorId in schedules) {
-    if (schedules.hasOwnProperty(doctorId)) {
-      for (const date in schedules[doctorId]) {
-        if (schedules[doctorId].hasOwnProperty(date)) {
-          const slot = schedules[doctorId][date].find((s: any) => s.id === slotId);
-          if (slot) return slot;
-        }
-      }
-    }
-  }
-  return null;
-}
-
-
   cancelAppointment(appointmentId: string): void {
     if (confirm('Are you sure you want to cancel this appointment?')) {
       this.appointmentService.updateAppointmentStatus(appointmentId, AppointmentStatus.CANCELLED).subscribe({

@@ -529,15 +529,28 @@ export class DoctorSearchComponent implements OnInit, OnDestroy {
   }
 
   bookAppointment(doctor: Doctor): void {
-    // Check if doctor has available slots before opening booking modal
-    if (!this.checkDoctorHasAvailableSlots(doctor.id)) {
-      alert(`⚠️ No available slots found for Dr. ${doctor.name}.\n\nPlease try selecting a different date or choose another doctor.`);
+    // Ask the backend whether the doctor has open slots on the selected date
+    // (this used to read browser-stored sample data, which never matched).
+    const openModal = () => {
+      this.selectedDoctor = doctor;
+      this.showBookingModal = true;
+      this.loadDoctorSchedule();
+    };
+    if (!this.selectedDate) {
+      openModal();
       return;
     }
-
-    this.selectedDoctor = doctor;
-    this.showBookingModal = true;
-    this.loadDoctorSchedule();
+    this.appointmentService.getAvailableSlots(doctor.id, this.selectedDate).subscribe({
+      next: (availability) => {
+        if (!availability.slots || availability.slots.length === 0) {
+          alert(`⚠️ No available slots found for Dr. ${doctor.name} on ${this.selectedDate}.\n\nPlease try selecting a different date or choose another doctor.`);
+          return;
+        }
+        openModal();
+      },
+      // If the check itself fails, let the booking modal load and report its own state
+      error: () => openModal()
+    });
   }
 
   selectSlot(slot: any): void {
@@ -1253,45 +1266,6 @@ export class DoctorSearchComponent implements OnInit, OnDestroy {
   }
 
   // Check if a specific doctor has available slots
-  checkDoctorHasAvailableSlots(doctorId: string): boolean {
-    try {
-      const schedules = localStorage.getItem('doctorSchedules');
-      if (!schedules) {
-        console.log('No doctor schedules found');
-        return false;
-      }
-
-      const parsedSchedules = JSON.parse(schedules);
-      const doctorSchedule = parsedSchedules[doctorId.toString()];
-
-      if (!doctorSchedule) {
-        console.log(`No schedule found for doctor ${doctorId}`);
-        return false;
-      }
-
-      // Only check the selected date
-      const dateStr = this.selectedDate || new Date().toISOString().split('T')[0];
-      if (doctorSchedule[dateStr]) {
-        const slots = doctorSchedule[dateStr];
-        // Check if any slot is available and not fully booked
-        const hasAvailable = slots.some((slot: any) =>
-          slot.isAvailable &&
-          slot.bookedCount < slot.maxPatients
-        );
-        if (hasAvailable) {
-          console.log(`Available slots found for doctor ${doctorId} on ${dateStr}`);
-          return true;
-        }
-      }
-
-      console.log(`No available slots found for doctor ${doctorId} on ${dateStr}`);
-      return false;
-    } catch (error) {
-      console.error('Error checking doctor slot availability:', error);
-      // If there's an error checking, allow booking (assume slots might be available)
-      return true;
-    }
-  }
 
   // Method to retrieve stored bookings from localStorage
   getStoredBookings(): any[] {

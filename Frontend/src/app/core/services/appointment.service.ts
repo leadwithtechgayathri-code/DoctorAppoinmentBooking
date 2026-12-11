@@ -43,6 +43,12 @@ export class AppointmentService {
   ) {
     console.log('🚀 AppointmentService initializing...');
 
+    // Older versions stored made-up doctors, slots and appointments in the browser.
+    // Remove them so no screen ever shows fake data instead of the database.
+    try {
+      ['doctors', 'doctorSchedules', 'appointments'].forEach(key => localStorage.removeItem(key));
+    } catch { /* storage unavailable */ }
+
     // Do only essential initialization synchronously
     this.loadInitialDataAsync();
   }
@@ -222,112 +228,8 @@ export class AppointmentService {
   }
 
   private loadSampleDoctors(): void {
-    const sampleDoctors: Doctor[] = [
-      {
-        id: 'DOC001',
-        name: 'Dr. Sarah Johnson',
-        specialization: 'Cardiology',
-        email: 'sarah.johnson@hospital.com',
-        phone: '+1-555-0101',
-        experience: 15,
-        department: 'Cardiology',
-        licenseNumber: 'MD123456',
-        consultationFee: 200,
-        profileImage: undefined,
-        isActive: true,
-        gender: 'Female',
-        languages: ['English', 'Spanish'],
-        qualification: 'MBBS, MD - Cardiology',
-        location: 'New York',
-        rating: 4.8,
-        totalReviews: 156,
-        slots: []
-      },
-      {
-        id: 'DOC002',
-        name: 'Dr. Michael Chen',
-        specialization: 'Dermatology',
-        email: 'michael.chen@hospital.com',
-        phone: '+1-555-0102',
-        experience: 12,
-        department: 'Dermatology',
-        licenseNumber: 'MD789012',
-        consultationFee: 180,
-        profileImage: undefined,
-        isActive: true,
-        gender: 'Male',
-        languages: ['English', 'Mandarin'],
-        qualification: 'MBBS, MD - Dermatology',
-        location: 'Los Angeles',
-        rating: 4.6,
-        totalReviews: 89,
-        slots: []
-      },
-      {
-        id: 'DOC003',
-        name: 'Dr. Emily Rodriguez',
-        specialization: 'Pediatrics',
-        email: 'emily.rodriguez@hospital.com',
-        phone: '+1-555-0103',
-        experience: 10,
-        department: 'Pediatrics',
-        licenseNumber: 'MD345678',
-        consultationFee: 150,
-        profileImage: undefined,
-        isActive: true,
-        gender: 'Female',
-        languages: ['English', 'Spanish'],
-        qualification: 'MBBS, MD - Pediatrics',
-        location: 'Chicago',
-        rating: 4.7,
-        totalReviews: 203,
-        slots: []
-      },
-      {
-        id: 'DOC004',
-        name: 'Dr. David Kim',
-        specialization: 'Neurology',
-        email: 'david.kim@hospital.com',
-        phone: '+1-555-0104',
-        experience: 18,
-        department: 'Neurology',
-        licenseNumber: 'MD901234',
-        consultationFee: 220,
-        profileImage: undefined,
-        isActive: true,
-        gender: 'Male',
-        languages: ['English', 'Korean'],
-        qualification: 'MBBS, MD - Neurology',
-        location: 'Houston',
-        rating: 4.9,
-        totalReviews: 178,
-        slots: []
-      },
-      {
-        id: 'DOC005',
-        name: 'Dr. Lisa Thompson',
-        specialization: 'Orthopedics',
-        email: 'lisa.thompson@hospital.com',
-        phone: '+1-555-0105',
-        experience: 14,
-        department: 'Orthopedics',
-        licenseNumber: 'MD567890',
-        consultationFee: 250,
-        profileImage: undefined,
-        isActive: true,
-        gender: 'Female',
-        languages: ['English'],
-        qualification: 'MBBS, MD - Orthopedics',
-        location: 'Phoenix',
-        rating: 4.5,
-        totalReviews: 134,
-        slots: []
-      }
-    ];
-
-    this.doctorsSubject.next(sampleDoctors);
-    localStorage.setItem('doctors', JSON.stringify(sampleDoctors));
-    console.log('✅ Created sample doctors:', sampleDoctors.length);
+    // Sample data removed: doctors come from the backend (/api/doctor/all).
+    this.doctorsSubject.next([]);
   }
 
   private loadSampleSlots(): void {
@@ -348,56 +250,8 @@ export class AppointmentService {
   }
 
   private createSampleSlots(): void {
-    const sampleSlots: DoctorSlot[] = [];
-    const doctors = this.doctorsSubject.value;
-    const today = new Date();
-
-    doctors.forEach(doctor => {
-      // Create slots for the next 7 days
-      for (let i = 0; i < 7; i++) {
-        const date = new Date(today);
-        date.setDate(today.getDate() + i);
-        const dateString = date.toISOString().split('T')[0];
-
-        // Morning slots (9 AM - 12 PM)
-        for (let hour = 9; hour < 12; hour++) {
-          sampleSlots.push({
-            id: `slot_${doctor.id}_${dateString}_${hour}`,
-            doctorId: doctor.id,
-            date: dateString,
-            startTime: `${hour.toString().padStart(2, '0')}:00`,
-            endTime: `${(hour + 1).toString().padStart(2, '0')}:00`,
-            maxPatients: 3,
-            maxCapacity: 3,
-            bookedCount: Math.floor(Math.random() * 2), // Random booked count
-            isAvailable: true,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          });
-        }
-
-        // Afternoon slots (2 PM - 5 PM)
-        for (let hour = 14; hour < 17; hour++) {
-          sampleSlots.push({
-            id: `slot_${doctor.id}_${dateString}_${hour}`,
-            doctorId: doctor.id,
-            date: dateString,
-            startTime: `${hour.toString().padStart(2, '0')}:00`,
-            endTime: `${(hour + 1).toString().padStart(2, '0')}:00`,
-            maxPatients: 3,
-            maxCapacity: 3,
-            bookedCount: Math.floor(Math.random() * 2), // Random booked count
-            isAvailable: true,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          });
-        }
-      }
-    });
-
-    this.doctorSlotsSubject.next(sampleSlots);
-    this.saveSlotsToDoctorSchedules(sampleSlots);
-    console.log('✅ Created sample slots:', sampleSlots.length);
+    // Sample data removed: slots come from the backend (/api/doctor/slots/...).
+    this.doctorSlotsSubject.next([]);
   }
 
   private saveSlotsToDoctorSchedules(slots: DoctorSlot[]): void {
@@ -422,50 +276,8 @@ export class AppointmentService {
   }
 
   private createSampleAppointments(): void {
-    const sampleAppointments: Appointment[] = [
-      {
-        id: 'APT001',
-        patientId: 'PAT001',
-        patientName: 'John Doe',
-        patientEmail: 'john.doe@email.com',
-        patientPhone: '+1-555-0001',
-        doctorId: 'DOC001',
-        doctorName: 'Dr. Sarah Johnson',
-        doctorSpecialization: 'Cardiology',
-        slotId: 'slot_DOC001_2024-01-15_9',
-        appointmentDate: '2024-01-15',
-        appointmentTime: '09:00',
-        duration: 60,
-        purpose: 'Chest pain evaluation',
-        status: AppointmentStatus.CONFIRMED,
-        notes: 'Patient reports mild chest discomfort',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        id: 'APT002',
-        patientId: 'PAT002',
-        patientName: 'Jane Smith',
-        patientEmail: 'jane.smith@email.com',
-        patientPhone: '+1-555-0002',
-        doctorId: 'DOC002',
-        doctorName: 'Dr. Michael Chen',
-        doctorSpecialization: 'Dermatology',
-        slotId: 'slot_DOC002_2024-01-16_14',
-        appointmentDate: '2024-01-16',
-        appointmentTime: '14:00',
-        duration: 60,
-        purpose: 'Skin rash consultation',
-        status: AppointmentStatus.PENDING,
-        notes: 'New patient consultation',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }
-    ];
-
-    this.appointmentsSubject.next(sampleAppointments);
-    localStorage.setItem('appointments', JSON.stringify(sampleAppointments));
-    console.log('✅ Created sample appointments:', sampleAppointments.length);
+    // Sample data removed: appointments come from the backend.
+    this.appointmentsSubject.next([]);
   }
 
   private loadAppointmentsFromLocalStorage(): void {
@@ -934,52 +746,8 @@ export class AppointmentService {
   }
 
   private createSampleDoctors(): void {
-    const sampleDoctors: Doctor[] = [
-      {
-        id: 'DOC001',
-        name: 'Dr. Sarah Johnson',
-        specialization: 'Cardiology',
-        email: 'sarah.johnson@hospital.com',
-        phone: '+1-555-0101',
-        experience: 15,
-        department: 'Cardiology',
-        licenseNumber: 'MD123456',
-        consultationFee: 200,
-        profileImage: undefined,
-        isActive: true,
-        gender: 'Female',
-        languages: ['English', 'Spanish'],
-        qualification: 'MBBS, MD - Cardiology',
-        location: 'New York',
-        rating: 4.8,
-        totalReviews: 156,
-        slots: []
-      },
-      {
-        id: 'DOC002',
-        name: 'Dr. Michael Chen',
-        specialization: 'Dermatology',
-        email: 'michael.chen@hospital.com',
-        phone: '+1-555-0102',
-        experience: 12,
-        department: 'Dermatology',
-        licenseNumber: 'MD789012',
-        consultationFee: 180,
-        profileImage: undefined,
-        isActive: true,
-        gender: 'Male',
-        languages: ['English', 'Mandarin'],
-        qualification: 'MBBS, MD - Dermatology',
-        location: 'Los Angeles',
-        rating: 4.6,
-        totalReviews: 89,
-        slots: []
-      }
-    ];
-
-    this.doctorsSubject.next(sampleDoctors);
-    localStorage.setItem('doctors', JSON.stringify(sampleDoctors));
-    console.log('✅ Created sample doctors:', sampleDoctors.length);
+    // Sample data removed: doctors come from the backend (/api/doctor/all).
+    this.doctorsSubject.next([]);
   }
 
   private getAppointmentsFromLocalStorage(): Appointment[] {

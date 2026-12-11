@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { ComingSoonComponent } from './shared/coming-soon/coming-soon.component';
+import { ChangePasswordComponent } from './auth/change-password/change-password.component';
 import { HomeComponent } from './features/home/home.component';
 import { RegisterComponent } from './auth/register/register.component';
 import { AdminDashboardComponent } from './features/admin/Components/admin-dashboard/admin-dashboard.component';
@@ -21,8 +22,6 @@ import { PatientManagementComponent } from './features/admin/Components/patient-
 import { ContentManagementComponent } from './features/admin/Components/content-management/content-management.component';
 import { ReportManagementComponent } from './features/admin/Components/report-management/report-management.component';
 import { SessionManagementComponent } from './features/admin/Components/session-management/session-management.component';
-import { SessionDemoComponent } from './features/admin/Components/session-demo/session-demo.component';
-import { DoctorLoginTestComponent } from './features/admin/Components/doctor-login-test/doctor-login-test.component';
 import { HelpCenterComponent } from './features/admin/Components/help-center/help-center.component';
 import { LoginComponent } from './auth/login/login.component';
 import { AccountCreationComponent } from './auth/account-creation/account-creation.component';
@@ -32,9 +31,6 @@ import { AdminDoctorScheduleComponent } from './features/admin/Components/admin-
 import { AdminAppointmentManagementComponent } from './features/admin/Components/admin-appointment-management/admin-appointment-management.component';
 import { AdminProfileComponent } from './features/admin/Components/admin-profile/admin-profile.component';
 import { PatientAppointmentsComponent } from './features/patient/appointments/patient-appointments.component';
-import { AppointmentDebugComponent } from './features/debug/appointment-debug/appointment-debug.component';
-import { DoctorTestComponent } from './features/test/doctor-test.component';
-import { ProfileSetupDemoComponent } from './features/patient/profile-setup-demo/profile-setup-demo.component';
 import { DoctorSearchComponent } from './features/patient/doctor-search/doctor-search.component';
 import { DoctorLayoutComponent } from './features/doctor/components/doctor-layout.component';
 import { DoctorProfileComponent } from './features/doctor/components/doctor-profile.component';
@@ -56,11 +52,17 @@ export const routes: Routes = [
     title: 'Home'
   },
   {
+    path: 'change-password',
+    component: ChangePasswordComponent,
+    canActivate: [AuthGuard],
+    title: 'Change Password'
+  },
+  {
     path: 'forget',
     component: ComingSoonComponent,
     title: 'Forgot Password',
     data: {
-      description: 'Online password reset is not available yet. Please contact the hospital administrator at 999-999-1234 to reset your password.',
+      description: 'Contact the hospital administrator at 999-999-1234. They will reset your password and give you a temporary one; you will choose a new password the next time you log in.',
       backLink: '/login',
       backLabel: 'Back to login'
     }
@@ -140,16 +142,6 @@ export const routes: Routes = [
         }
       // Add other admin routes here as children
     ]
-  },
-  {
-    path: 'doctor-login-test',
-    component: DoctorLoginTestComponent,
-    title: 'Doctor Login Test'
-  },
-  {
-    path: 'session-demo',
-    component: SessionDemoComponent,
-    title: 'Session Demo'
   },
   {
     path: 'doctor',
@@ -279,21 +271,6 @@ export const routes: Routes = [
     path: 'login',
     component: LoginComponent,
     canActivate: [LoginGuard]
-  },
-  {
-    path: 'doctor-test',
-    component: DoctorTestComponent,
-    title: 'Doctor Test'
-  },
-  {
-    path: 'appointment-debug',
-    component: AppointmentDebugComponent,
-    title: 'Appointment Debug'
-  },
-  {
-    path: 'profile-setup-demo',
-    component: ProfileSetupDemoComponent,
-    title: 'Profile Setup Demo'
   },
   {
     path: 'find-doctor',

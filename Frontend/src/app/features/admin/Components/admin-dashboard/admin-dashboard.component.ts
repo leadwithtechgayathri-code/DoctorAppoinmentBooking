@@ -758,9 +758,6 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     console.log('  ✅ Confirmed:', this.confirmedAppointments);
     console.log('  ❌ Cancelled:', this.cancelledAppointments);
 
-    // Check doctors
-    const doctors = JSON.parse(localStorage.getItem('doctors') || '[]');
-    console.log('👨‍⚕️ Doctors in localStorage:', doctors.length);
     console.log('🗓️ Doctor schedules:', this.allSchedules.length);
 
     console.log('=== 🔍 END DEBUG ===');
