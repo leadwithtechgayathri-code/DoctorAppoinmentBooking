@@ -234,10 +234,12 @@ router.get('/patients/search', (req, res) => {
     LEFT JOIN patient p ON u.id = p.user_id
     WHERE u.role = 'PATIENT' 
     AND (u.name LIKE ? OR u.email LIKE ? OR p.full_name LIKE ? OR p.contact_number LIKE ?)
+    -- a doctor only sees patients who have booked with them
+    AND u.id IN (SELECT a.patientId FROM appointment a JOIN doctor d ON d.id = a.doctorId WHERE d.user_id = ?)
     ORDER BY u.name ASC
   `;
 
-  db.query(query, [searchTerm, searchTerm, searchTerm, searchTerm], (err, results) => {
+  db.query(query, [searchTerm, searchTerm, searchTerm, searchTerm, req.user.userId], (err, results) => {
     if (err) {
       console.error('❌ Database error searching patients:', err);
       return res.status(500).json({ message: 'Error searching patients' });
@@ -389,9 +391,10 @@ router.get('/patients/:patientId', (req, res) => {
     FROM users u
     LEFT JOIN patient p ON u.id = p.user_id
     WHERE u.id = ? AND u.role = 'PATIENT'
+      AND u.id IN (SELECT a.patientId FROM appointment a JOIN doctor d ON d.id = a.doctorId WHERE d.user_id = ?)
   `;
 
-  db.query(query, [patientId], (err, results) => {
+  db.query(query, [patientId, req.user.userId], (err, results) => {
     if (err) {
       console.error('❌ Database error fetching patient data:', err);
       return res.status(500).json({ message: 'Error fetching patient data' });
@@ -457,10 +460,11 @@ router.get('/patients', (req, res) => {
     FROM users u
     LEFT JOIN patient p ON u.id = p.user_id
     WHERE u.role = 'PATIENT'
+      AND u.id IN (SELECT a.patientId FROM appointment a JOIN doctor d ON d.id = a.doctorId WHERE d.user_id = ?)
     ORDER BY u.name ASC
   `;
 
-  db.query(query, (err, results) => {
+  db.query(query, [req.user.userId], (err, results) => {
     if (err) {
       console.error('❌ Database error fetching all patients:', err);
       return res.status(500).json({ message: 'Error fetching patients' });

@@ -1100,6 +1100,30 @@ const changeAppointmentDate = async (req, res) => {
         const newSlot = slotResult[0];
         const oldSlotId = appointment.slotId;
 
+        // The patient must not already have another active appointment at that time (any doctor)
+        const clashResult = await new Promise((resolve, reject) => {
+          db.query(
+            `SELECT a.id, a.doctorName, s.startTime
+               FROM appointment a
+               JOIN doctor_slot s ON s.id = a.slotId
+              WHERE a.patientId = ?
+                AND a.id <> ?
+                AND a.status NOT IN ('CANCELLED', 'NO_SHOW', 'COMPLETED')
+                AND s.date = ?
+                AND s.startTime < ? AND s.endTime > ?`,
+            [appointment.patientId, appointmentId, newSlot.date, newSlot.endTime, newSlot.startTime],
+            (err, results) => (err ? reject(err) : resolve(results))
+          );
+        });
+        if (clashResult.length > 0) {
+          const clash = clashResult[0];
+          return db.rollback(() => {
+            res.status(400).json({
+              message: `You already have an appointment at this time (with Dr. ${clash.doctorName} at ${String(clash.startTime).slice(0, 5)}).`
+            });
+          });
+        }
+
         // Update appointment with new date, time, and slot
         const updateAppointmentQuery = `
           UPDATE appointment 
@@ -1135,6 +1159,13 @@ const changeAppointmentDate = async (req, res) => {
             if (err) reject(err);
             else resolve(result);
           });
+        });
+
+        // A slot that is now full stops being offered. (The old slot's flag is left
+        // alone: doctors also use it to block slots on purpose.)
+        await new Promise((resolve, reject) => {
+          db.query('UPDATE doctor_slot SET isAvailable = FALSE WHERE id = ? AND bookedCount >= maxPatients', [newSlot.id],
+            (err, result) => (err ? reject(err) : resolve(result)));
         });
 
         db.commit((err) => {
