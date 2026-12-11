@@ -41,6 +41,15 @@ export class PatientDashboardComponent implements OnInit, OnDestroy {
   upcomingAppointmentsCount: number = 0;
   totalAppointments: number = 0;
   completedAppointments: number = 0;
+
+  /** Share of finished appointments the patient attended (completed vs. no-show), or null if none yet. */
+  get attendanceRate(): number | null {
+    const completed = this.appointments.filter(a => a.status === AppointmentStatus.COMPLETED).length;
+    const noShow = this.appointments.filter(a => a.status === AppointmentStatus.NO_SHOW).length;
+    const finished = completed + noShow;
+    return finished > 0 ? Math.round((completed / finished) * 100) : null;
+  }
+
   activePrescriptions: number = 3; // Static for now
   labResults: number = 5; // Static for now
   pendingBills: number = 150; // Static for now
@@ -580,7 +589,7 @@ export class PatientDashboardComponent implements OnInit, OnDestroy {
       // Always use formatDateTime for notifications, do not show 'Unknown date'
       let formattedDateTime = this.formatDateTime(date, time);
       if (formattedDateTime === 'Unknown date') formattedDateTime = '';
-      const message = `Your appointment with Dr.${appointment.doctorName}` + (formattedDateTime ? ` is on ${formattedDateTime}` : '');
+      const message = `Your appointment with Dr. ${appointment.doctorName}` + (formattedDateTime ? ` is on ${formattedDateTime}` : '');
       this.notifications.push({
         title: 'Appointment Reminder',
         message: message,
